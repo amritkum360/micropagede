@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigation } from '@/contexts/NavigationContext';
 import { useRouter } from 'next/navigation';
@@ -49,6 +49,8 @@ function DashboardContent() {
   const [customDomainStatus, setCustomDomainStatus] = useState({ checking: false, available: null, message: '' });
   const [sslStatus, setSslStatus] = useState({});
   const [requestingSSL, setRequestingSSL] = useState({});
+  const checkedDnsRef = useRef(new Set());
+  const checkedSslRef = useRef(new Set());
   const { showSuccess, showError, showWarning, showInfo, notifications, removeNotification } = useNotification();
   
   // Use custom subscription hook
@@ -466,30 +468,29 @@ function DashboardContent() {
     }
   }, [getSSLStatus]);
 
-  // Auto-check DNS status after websites load
+  // Auto-check DNS and SSL status once per website/domain (no duplicate timers or infinite spinner)
   useEffect(() => {
-    if (websites.length > 0) {
-      websites.forEach(website => {
-        if (website.data?.customDomain && !dnsStatus[website._id]) {
-          // Delay DNS check to avoid blocking page load
-          setTimeout(() => {
-            handleCheckDNS(website._id, website.data.customDomain);
-          }, 2000); // 2 second delay
-        }
-        
-        // Check SSL status for custom domains
-        if (website.data?.customDomain && !sslStatus[website._id]) {
-          setTimeout(async () => {
-            const sslResult = await checkSSLStatus(website.data.customDomain);
-            setSslStatus(prev => ({
-              ...prev,
-              [website._id]: sslResult
-            }));
-          }, 3000); // 3 second delay
-        }
-      });
-    }
-  }, [websites, dnsStatus, sslStatus, handleCheckDNS, checkSSLStatus]);
+    websites.forEach(website => {
+      const domain = website.data?.customDomain;
+      if (!domain) return;
+      const key = `${website._id}:${domain}`;
+
+      if (!checkedDnsRef.current.has(key)) {
+        checkedDnsRef.current.add(key);
+        handleCheckDNS(website._id, domain);
+      }
+
+      if (!checkedSslRef.current.has(key)) {
+        checkedSslRef.current.add(key);
+        checkSSLStatus(domain).then((sslResult) => {
+          setSslStatus(prev => ({
+            ...prev,
+            [website._id]: sslResult
+          }));
+        });
+      }
+    });
+  }, [websites, handleCheckDNS, checkSSLStatus]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';

@@ -1,5 +1,5 @@
 const express = require('express');
-const dns = require('dns').promises;
+const dns = require('dns');
 const Website = require('../models/Website');
 const Domain = require('../models/Domain');
 const Subscription = require('../models/Subscription');
@@ -67,7 +67,7 @@ router.get('/custom-domain/:domain', async (req, res) => {
   }
 });
 
-// GET /api/websites/dns/:domain (real DNS check against Vercel)
+// GET /api/websites/dns/:domain (real DNS check with fast timeout)
 router.get('/dns/:domain', authMiddleware, async (req, res) => {
   const domain = String(req.params.domain)
     .toLowerCase()
@@ -81,15 +81,24 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
     .map((ip) => ip.trim())
     .filter(Boolean);
 
+  const resolver = new dns.promises.Resolver({ timeout: 2500, tries: 1 });
+  resolver.setServers(['1.1.1.1', '8.8.8.8']);
+
+  const withTimeout = (promise, ms = 3500) =>
+    Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('DNS_TIMEOUT')), ms)),
+    ]);
+
   let aRecords = [];
   let cnameRecords = [];
   try {
-    aRecords = await dns.resolve4(domain);
+    aRecords = await withTimeout(resolver.resolve4(domain));
   } catch {
     aRecords = [];
   }
   try {
-    cnameRecords = await dns.resolveCname(`www.${domain}`);
+    cnameRecords = await withTimeout(resolver.resolveCname(`www.${domain}`));
   } catch {
     cnameRecords = [];
   }
@@ -100,7 +109,7 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
 
   let message;
   if (configured) {
-    message = `DNS configured correctly (pointing to Vercel)`;
+    message = 'DNS configured correctly (pointing to Vercel)';
   } else if (aRecords.length === 0) {
     message = `No A record found for ${domain}. Add an A record pointing to ${expectedIps[0]}`;
   } else {

@@ -1,0 +1,103 @@
+const buildDefaultWebsiteData = ({
+  websiteName = 'My Website',
+  subdomain = '',
+  email = '',
+  phone = '',
+}) => {
+  const cleanName = String(websiteName).trim() || 'My Website';
+
+  return {
+    businessName: cleanName,
+    tagline: 'Your Tagline or Slogan',
+    logo: '',
+    favicon: '',
+    subdomain: String(subdomain).toLowerCase().trim(),
+    sectionOrder: [
+      'header',
+      'hero',
+      'about',
+      'portfolio',
+      'services',
+      'testimonials',
+      'skills',
+      'achievements',
+      'gallery',
+      'stats',
+      'blog',
+      'downloadables',
+      'faq',
+      'pricing',
+      'cta',
+      'social',
+      'contact',
+      'footer',
+    ],
+    header: {
+      visible: true,
+      logo: '',
+      navigation: [
+        { name: 'Home', link: '#hero' },
+        { name: 'About', link: '#about' },
+        { name: 'Contact', link: '#contact' },
+      ],
+      ctaButtons: [{ text: 'Get Started', link: '#contact', primary: true }],
+    },
+    hero: {
+      visible: true,
+      template: 1,
+      title: `Welcome to ${cleanName}`,
+      subtitle: 'Professional Solutions for Your Needs',
+      description: 'Edit this section in the builder to introduce your business, products, or services.',
+      backgroundImage: '',
+      imageBorderRadius: 50,
+      ctaButtons: [
+        { text: 'Get Started', link: '#contact', primary: true },
+        { text: 'Learn More', link: '#about', primary: false },
+      ],
+    },
+    about: {
+      visible: true,
+      title: `About ${cleanName}`,
+      subtitle: 'Your Trusted Partner',
+      description: 'Tell visitors your story, mission, and what makes your business stand out.',
+      image: '',
+      features: [
+        { title: 'Experience', description: 'Proven track record' },
+        { title: 'Quality', description: 'High standards always' },
+        { title: 'Support', description: 'Fast & friendly help' },
+      ],
+    },
+    contact: {
+      visible: true,
+      title: 'Contact Us',
+      subtitle: 'Get In Touch',
+      address: '',
+      phone: phone || '',
+      whatsapp: phone || '',
+      email: email || '',
+      hours: 'Monday - Friday: 9:00 AM - 6:00 PM',
+      form: { name: true, email: true, phone: true, message: true, subject: false },
+    },
+    footer: {
+      visible: true,
+      copyright: `© ${new Date().getFullYear()} ${cleanName}. All rights reserved.`,
+      description: `Thank you for visiting ${cleanName}.`,
+      backgroundColor: 'dark',
+      contactTitle: 'Contact Info',
+      contactDescription: 'Reach out anytime with your questions.',
+      links: [],
+    },
+    theme: {
+      selectedTheme: 'default',
+      primaryColor: '#3B82F6',
+      secondaryColor: '#8B5CF6',
+      accentColor: '#F59E0B',
+      backgroundColor: '#FFFFFF',
+      textColor: '#1F2937',
+      fontFamily: 'Inter',
+      borderRadius: '8px',
+    },
+  };
+};
+
+module.exports = { buildDefaultWebsiteData };

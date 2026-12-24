@@ -1,4 +1,5 @@
 const express = require('express');
+const dns = require('dns').promises;
 const Website = require('../models/Website');
 const Domain = require('../models/Domain');
 const Subscription = require('../models/Subscription');
@@ -66,17 +67,62 @@ router.get('/custom-domain/:domain', async (req, res) => {
   }
 });
 
-// GET /api/websites/dns/:domain (mock DNS check for local testing)
+// GET /api/websites/dns/:domain (real DNS check against Vercel)
 router.get('/dns/:domain', authMiddleware, async (req, res) => {
-  const domain = String(req.params.domain).toLowerCase().trim();
+  const domain = String(req.params.domain)
+    .toLowerCase()
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/^www\./, '');
+
+  const expectedIps = (process.env.VERCEL_TARGET_IPS || '76.76.21.21,216.198.79.1')
+    .split(',')
+    .map((ip) => ip.trim())
+    .filter(Boolean);
+
+  let aRecords = [];
+  let cnameRecords = [];
+  try {
+    aRecords = await dns.resolve4(domain);
+  } catch {
+    aRecords = [];
+  }
+  try {
+    cnameRecords = await dns.resolveCname(`www.${domain}`);
+  } catch {
+    cnameRecords = [];
+  }
+
+  const aCorrect = aRecords.some((ip) => expectedIps.includes(ip));
+  const cnameCorrect = cnameRecords.some((c) => c.toLowerCase().includes('vercel-dns.com'));
+  const configured = aCorrect;
+
+  let message;
+  if (configured) {
+    message = `DNS configured correctly (pointing to Vercel)`;
+  } else if (aRecords.length === 0) {
+    message = `No A record found for ${domain}. Add an A record pointing to ${expectedIps[0]}`;
+  } else {
+    message = `A record points to ${aRecords.join(', ')} instead of ${expectedIps[0]}`;
+  }
+
   return res.json({
     domain,
     dnsStatus: {
-      configured: true,
-      message: `[LOCAL MOCK] DNS check passed for ${domain}`,
+      configured,
+      message,
       details: {
-        aRecord: { found: true, correct: true, value: '127.0.0.1' },
-        cnameRecord: { found: false, correct: false, value: null },
+        aRecord: {
+          found: aRecords.length > 0,
+          correct: aCorrect,
+          value: aRecords.join(', ') || null,
+        },
+        cnameRecord: {
+          found: cnameRecords.length > 0,
+          correct: cnameCorrect,
+          value: cnameRecords.join(', ') || null,
+        },
       },
     },
   });

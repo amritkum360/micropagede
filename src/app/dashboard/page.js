@@ -927,7 +927,7 @@ function DashboardContent() {
                                 <div className="text-blue-800 font-bold">1. Add A Record</div>
                                 <div className="text-blue-700">Type: A</div>
                                 <div className="text-blue-700">Name: @</div>
-                                <div className="text-blue-700">Value: 147.93.30.162</div>
+                                <div className="text-blue-700">Value: 76.76.21.21</div>
                                 <div className="text-blue-600 text-[10px] mt-1">💡 This is required for your domain to work</div>
                               </div>
                               {/* <div className="text-xs font-mono bg-gray-100 p-2 rounded border border-gray-200 space-y-1 mt-2">
@@ -1095,7 +1095,7 @@ function DashboardContent() {
                  </div>
                  
                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                   <h4 className="text-sm font-medium text-blue-800 mb-2 font-heading">📋 VPS DNS Configuration Instructions</h4>
+                   <h4 className="text-sm font-medium text-blue-800 mb-2 font-heading">📋 DNS Configuration Instructions</h4>
                    <div className="space-y-3 text-xs text-blue-700 font-body">
                      <p><strong>Step 1:</strong> Go to your domain provider (like GoDaddy, Namecheap, etc.)</p>
                      <p><strong>Step 2:</strong> Find &quot;DNS Settings&quot; or &quot;DNS Management&quot;</p>
@@ -1103,7 +1103,7 @@ function DashboardContent() {
                      <div className="bg-green-100 p-2 rounded font-mono text-sm border border-green-200">
                        <div className="text-green-800 font-bold">Type: A</div>
                        <div className="text-green-800">Name: @ (or your domain)</div>
-                       <div className="text-green-800">Value: 147.93.30.162</div>
+                       <div className="text-green-800">Value: 76.76.21.21</div>
                        <div className="text-green-800">TTL: 3600 (or default)</div>
                        <div className="text-green-700 text-[10px] mt-1">✅ ADD THIS A RECORD</div>
                      </div>

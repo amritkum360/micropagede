@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { JELLY_THEMES } from '@/config/jellyThemes';
 
@@ -19,14 +19,41 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+function isMainAppHost() {
+  if (typeof window === 'undefined') return false;
+  const hostname = (window.location.hostname || '').toLowerCase();
+  const appDomain = (process.env.NEXT_PUBLIC_APP_DOMAIN || 'aboutwebsite.in')
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '')
+    .split(':')[0];
+
+  const isLocalRoot = hostname === 'localhost' || hostname === '127.0.0.1';
+  const isVercelPreview = hostname.endsWith('.vercel.app');
+  const isMainDomain =
+    hostname === appDomain ||
+    hostname === `www.${appDomain}` ||
+    hostname === 'aboutwebsite.in' ||
+    hostname === 'www.aboutwebsite.in';
+
+  return isLocalRoot || isVercelPreview || isMainDomain;
+}
+
 export default function GhostClickEffects() {
   const pathname = usePathname() || '/';
   const canvasRef = useRef(null);
+  const [allowedHost, setAllowedHost] = useState(false);
 
-  const isExcluded = EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isExcludedPath = EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   useEffect(() => {
-    if (isExcluded || typeof window === 'undefined') return;
+    setAllowedHost(isMainAppHost());
+  }, []);
+
+  const enabled = allowedHost && !isExcludedPath;
+
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) return;
 
@@ -137,7 +164,6 @@ export default function GhostClickEffects() {
 
       // 1. Render Ghost Cursor (desktop fine pointers)
       if (finePointer && pointerVisible) {
-        // Staggered spring follow for silky ghost tail
         trail[0].x += (pointerX - trail[0].x) * 0.34;
         trail[0].y += (pointerY - trail[0].y) * 0.34;
         for (let i = 1; i < trail.length; i += 1) {
@@ -149,7 +175,6 @@ export default function GhostClickEffects() {
         const targetScale = hoveringInteractive ? 1.55 : 1;
         headScale += (targetScale - headScale) * 0.18;
 
-        // Soft ghost tail (back to front)
         for (let i = trail.length - 1; i >= 1; i -= 1) {
           const t = 1 - i / trail.length;
           const radius = (3.5 + t * 11) * (hoveringInteractive ? 1.15 : 1);
@@ -172,7 +197,6 @@ export default function GhostClickEffects() {
           ctx.fill();
         }
 
-        // Translucent Ghost Head Orb
         const headRadius = 15 * headScale;
         const headGrad = ctx.createRadialGradient(
           trail[0].x - headRadius * 0.28,
@@ -191,14 +215,12 @@ export default function GhostClickEffects() {
         ctx.fillStyle = headGrad;
         ctx.fill();
 
-        // Crisp airy outer ghost ring
         ctx.beginPath();
         ctx.arc(trail[0].x, trail[0].y, 11 * headScale, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(255, 255, 255, ${hoveringInteractive ? 0.85 : 0.65})`;
         ctx.lineWidth = hoveringInteractive ? 2 : 1.5;
         ctx.stroke();
 
-        // Tiny bright center dot
         ctx.beginPath();
         ctx.arc(pointerX, pointerY, hoveringInteractive ? 3.5 : 2.8, 0, Math.PI * 2);
         ctx.fillStyle = hexToRgba(accent, 0.9);
@@ -224,7 +246,7 @@ export default function GhostClickEffects() {
 
         stillActive = true;
         const p = elapsed / SPARK_DURATION;
-        const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
+        const eased = 1 - Math.pow(1 - p, 3);
         const dist = eased * SPARK_RADIUS * spark.lengthScale;
         const lineLen = (1 - eased) * 16 * spark.lengthScale;
 
@@ -235,7 +257,6 @@ export default function GhostClickEffects() {
 
         ctx.save();
         ctx.lineCap = 'round';
-        // Colored outer glow spark
         ctx.strokeStyle = hexToRgba(spark.color, (1 - p) * 0.95);
         ctx.lineWidth = (1 - p * 0.65) * 3.4;
         ctx.beginPath();
@@ -243,7 +264,6 @@ export default function GhostClickEffects() {
         ctx.lineTo(x2, y2);
         ctx.stroke();
 
-        // Crisp white hot spark core
         ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - p) * 0.9})`;
         ctx.lineWidth = (1 - p * 0.7) * 1.4;
         ctx.beginPath();
@@ -272,9 +292,9 @@ export default function GhostClickEffects() {
       document.removeEventListener('mouseleave', onLeave);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isExcluded]);
+  }, [enabled]);
 
-  if (isExcluded) return null;
+  if (!enabled) return null;
 
   return (
     <canvas

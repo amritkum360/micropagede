@@ -1,23 +1,24 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createOrder, initializePayment, completePayment } from '@/services/razorpayService';
 import { getPlanDetails, getCustomPlanDetails } from '@/config/subscriptionPlans';
 import useNotification from '@/hooks/useNotification';
 import NotificationContainer from '@/components/ui/NotificationContainer';
+import { CreditCard, X, Clock, Calendar, AlertCircle, Sparkles } from 'lucide-react';
 
-export default function SubscriptionModal({ 
-  isOpen, 
-  onClose, 
-  onCreateSubscription, 
-  subscriptionPlans, 
+export default function SubscriptionModal({
+  isOpen,
+  onClose,
+  onCreateSubscription,
+  subscriptionPlans,
   isLoading,
-  user 
+  user
 }) {
   const [selectedPlan, setSelectedPlan] = useState('1month');
   const [customMonths, setCustomMonths] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
-  const { showSuccess, showError, notifications, removeNotification } = useNotification();
+  const { showSuccess, notifications, removeNotification } = useNotification();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,33 +27,21 @@ export default function SubscriptionModal({
 
     try {
       const duration = selectedPlan === 'custom' ? `${customMonths}month` : selectedPlan;
-      const planData = selectedPlan === 'custom' 
+      const planData = selectedPlan === 'custom'
         ? getCustomPlanDetails(customMonths)
         : getPlanDetails(selectedPlan);
 
-      console.log('💳 Starting subscription process for:', planData);
-
-      // Debug user object
-      console.log('🔍 User object in SubscriptionModal:', user);
-      console.log('🔍 User ID fields:', {
-        id: user?.id,
-        _id: user?._id,
-        userId: user?.userId
-      });
-
-      // Validate user ID
       const userId = user?._id || user?.id || user?.userId;
       if (!userId || userId === 'anonymous') {
         throw new Error('User ID not found. Please log in again.');
       }
 
-      // Create order data for Razorpay
       const orderData = {
-        amount: planData.price * 100, // Convert to paise
+        amount: planData.price * 100,
         currency: 'INR',
         receipt: `${duration}_${Date.now()}`,
         notes: {
-          userId: userId, // Use validated userId
+          userId,
           plan: duration,
           description: planData.name,
           userEmail: user?.email || '',
@@ -61,13 +50,8 @@ export default function SubscriptionModal({
         }
       };
 
-      console.log('💳 Order data created:', orderData);
-
-      // Create order on Razorpay backend
       const order = await createOrder(orderData);
-      console.log('✅ Order created:', order);
 
-      // Initialize Razorpay payment
       const paymentResult = await initializePayment({
         key: order.key_id,
         mock: order.mock,
@@ -81,38 +65,26 @@ export default function SubscriptionModal({
         customer_phone: user?.phone || '',
       });
 
-      console.log('💳 Payment successful:', paymentResult);
-
-      // Complete payment process
       const finalResult = await completePayment(paymentResult, orderData);
-      console.log('✅ Payment completed:', finalResult);
-
-      // Call the original subscription handler
       if (onCreateSubscription) {
         await onCreateSubscription(duration, finalResult);
       }
 
-      // Close modal and show success
       onClose();
-
-      // Show success message
-      showSuccess(`🎉 Subscription successful! Your website is now published for ${planData.days} days.`);
-
-    } catch (error) {
-      console.error('❌ Subscription error:', error);
-      setError(error.message);
-      
-      if (error.message === 'Payment cancelled by user') {
+      showSuccess(`Subscription successful! Your website is now published for ${planData.days} days.`);
+    } catch (err) {
+      console.error('❌ Subscription error:', err);
+      if (err.message === 'Payment cancelled by user') {
         setError('Payment was cancelled. Please try again.');
       } else {
-        setError(`Subscription failed: ${error.message}`);
+        setError(`Subscription failed: ${err.message}`);
       }
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const selectedPlanData = selectedPlan === 'custom' 
+  const selectedPlanData = selectedPlan === 'custom'
     ? getCustomPlanDetails(customMonths)
     : getPlanDetails(selectedPlan);
 
@@ -120,120 +92,125 @@ export default function SubscriptionModal({
 
   return (
     <>
-      {/* Notification Container */}
-      <NotificationContainer 
-        notifications={notifications} 
-        onRemove={removeNotification} 
-      />
-      
-      <div className="fixed inset-0 bg-[#dbe2c380] bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4 border-2 border-dashed">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">💳 Subscribe to Publish</h2>
+      <NotificationContainer notifications={notifications} onRemove={removeNotification} />
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center z-50 p-4">
+        <div className="jc-modal w-full max-w-md p-6 sm:p-7 relative">
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl"
+            aria-label="Close modal"
+            className="jc-btn-soft w-9 h-9 p-0 absolute top-4 right-4"
           >
-            ❌
+            <X className="w-4 h-4" />
           </button>
-        </div>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-600">❌ {error}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              ⏰ Choose Duration
-            </label>
-            <select
-              value={selectedPlan}
-              onChange={(e) => setSelectedPlan(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <div className="flex items-center gap-3.5 mb-5 pr-10">
+            <div
+              className="jc-orb-gloss lp-shape-squircle w-14 h-13 flex-shrink-0 text-white"
+              style={{ background: 'var(--jc-jelly-grad)' }}
             >
-              <option value="1month">1 Month - ₹199</option>
-              <option value="3month">3 Months - ₹499</option>
-              <option value="6month">6 Months - ₹899</option>
-              <option value="12month">1 Year - ₹1599 (Save ₹789)</option>
-              <option value="24month">2 Years - ₹2999 (Save ₹1777)</option>
-              <option value="custom">Custom Duration</option>
-            </select>
+              <CreditCard className="w-6 h-6 relative z-10" />
+            </div>
+            <div>
+              <h2 className="jc-display jc-ink text-2xl font-bold">Subscribe to Publish</h2>
+              <p className="jc-muted text-xs font-medium">Go live on your subdomain &amp; custom domain</p>
+            </div>
           </div>
 
-          {selectedPlan === 'custom' && (
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                📅 Number of Months (1-60)
-              </label>
-              <input
-                type="number"
-                min="1"
-                max="60"
-                value={customMonths}
-                onChange={(e) => setCustomMonths(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+          {error && (
+            <div className="mb-4 p-3 rounded-2xl bg-rose-500/20 border-2 border-rose-500/40 flex items-center gap-2 text-rose-950">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-700" />
+              <p className="text-xs sm:text-sm font-semibold">{error}</p>
             </div>
           )}
 
-          {selectedPlanData && (
-            <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-              <h3 className="font-medium text-gray-900 mb-2">📋 Plan Summary</h3>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span>Plan:</span>
-                  <span className="font-medium">{selectedPlanData.name}</span>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="jc-ink flex items-center gap-1.5 text-sm font-bold mb-2">
+                <Clock className="w-4 h-4" />
+                <span>Choose Duration</span>
+              </label>
+              <select
+                value={selectedPlan}
+                onChange={(e) => setSelectedPlan(e.target.value)}
+                className="jc-input px-4 py-3 text-sm font-semibold"
+              >
+                <option value="1month">1 Month - ₹199</option>
+                <option value="3month">3 Months - ₹499</option>
+                <option value="6month">6 Months - ₹899</option>
+                <option value="12month">1 Year - ₹1599 (Save ₹789)</option>
+                <option value="24month">2 Years - ₹2999 (Save ₹1777)</option>
+                <option value="custom">Custom Duration</option>
+              </select>
+            </div>
+
+            {selectedPlan === 'custom' && (
+              <div>
+                <label className="jc-ink flex items-center gap-1.5 text-sm font-bold mb-2">
+                  <Calendar className="w-4 h-4" />
+                  <span>Number of Months (1-60)</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={customMonths}
+                  onChange={(e) => setCustomMonths(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))}
+                  className="jc-input px-4 py-3 text-sm font-semibold"
+                />
+              </div>
+            )}
+
+            {selectedPlanData && (
+              <div className="jc-subpill rounded-2xl p-4 space-y-2 text-sm">
+                <div className="flex items-center gap-1.5 jc-display jc-ink font-bold mb-1">
+                  <Sparkles className="w-4 h-4" />
+                  <span>Plan Summary</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Price:</span>
-                  <span className="font-medium">₹{selectedPlanData.price}</span>
+                <div className="flex justify-between jc-muted font-medium">
+                  <span>Plan</span>
+                  <span className="jc-ink font-bold">{selectedPlanData.name}</span>
+                </div>
+                <div className="flex justify-between jc-muted font-medium">
+                  <span>Price</span>
+                  <span className="jc-display jc-ink font-bold text-lg">₹{selectedPlanData.price}</span>
                 </div>
                 {selectedPlanData.savings > 0 && (
-                  <div className="flex justify-between text-green-600">
-                    <span>You Save:</span>
-                    <span className="font-medium">₹{selectedPlanData.savings}</span>
+                  <div className="flex justify-between text-emerald-800 font-bold">
+                    <span>You Save</span>
+                    <span>₹{selectedPlanData.savings}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span>Duration:</span>
-                  <span className="font-medium">{selectedPlanData.days} days</span>
+                <div className="flex justify-between jc-muted font-medium">
+                  <span>Duration</span>
+                  <span className="jc-ink font-bold">{selectedPlanData.days} days</span>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <div className="flex space-x-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isProcessing}
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50"
-            >
-              ❌ Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isLoading || isProcessing}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {isProcessing ? (
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Processing...</span>
-                </div>
-              ) : isLoading ? (
-                'Creating...'
-              ) : (
-                '💳 Subscribe Now'
-              )}
-            </button>
-          </div>
-        </form>
+            <div className="flex gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isProcessing}
+                className="jc-btn-soft flex-1 py-3 text-sm disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isLoading || isProcessing}
+                className="jc-btn-primary flex-1 py-3 text-sm gap-2 disabled:opacity-60"
+              >
+                <span className="relative z-10 flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4" />
+                  <span>{isProcessing ? 'Processing...' : isLoading ? 'Creating...' : 'Subscribe Now'}</span>
+                </span>
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
-    </div>
     </>
   );
 }

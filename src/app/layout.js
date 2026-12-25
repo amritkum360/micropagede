@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { NavigationProvider } from "@/contexts/NavigationContext";
 import NavigationLoader from "@/components/NavigationLoader";
+import GhostClickEffects from "@/components/ui/GhostClickEffects";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
         <AuthProvider>
           <NavigationProvider>
             <NavigationLoader />
+            <GhostClickEffects />
             {children}
           </NavigationProvider>
         </AuthProvider>

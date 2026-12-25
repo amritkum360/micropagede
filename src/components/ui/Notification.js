@@ -1,102 +1,90 @@
 'use client';
 
 import { useEffect } from 'react';
-import { 
-  CheckCircle, 
-  XCircle, 
-  AlertTriangle, 
+import {
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
   Info,
-  X 
+  X,
 } from 'lucide-react';
 
-const Notification = ({ 
-  type = 'info', 
-  message, 
-  onClose, 
-  autoHide = true, 
+const Notification = ({
+  type = 'info',
+  message,
+  onClose,
+  autoHide = true,
   duration = 5000,
-  position = 'top-center'
+  position = 'top-center',
 }) => {
   useEffect(() => {
     if (autoHide && message) {
       const timer = setTimeout(() => {
         onClose();
       }, duration);
-      
+
       return () => clearTimeout(timer);
     }
   }, [message, autoHide, duration, onClose]);
 
   if (!message) return null;
 
-  // Notification types and their styles
   const notificationStyles = {
     success: {
-      bg: 'bg-green-100',
-      border: 'border-green-400',
-      text: 'text-green-700',
-      icon: 'text-green-400',
-      iconComponent: CheckCircle,
-      closeButton: 'text-green-400 hover:text-green-600'
+      shell: 'border-emerald-300/80 text-emerald-950 bg-emerald-50/90',
+      bubble: 'lp-bubble-emerald lp-shape-blob',
+      iconComponent: CheckCircle2,
+      closeButton: 'text-emerald-700/70 hover:text-emerald-900 hover:bg-emerald-200/60',
     },
     error: {
-      bg: 'bg-red-100',
-      border: 'border-red-400',
-      text: 'text-red-700',
-      icon: 'text-red-400',
+      shell: 'border-rose-300/80 text-rose-950 bg-rose-50/90',
+      bubble: 'lp-bubble-coral lp-shape-squircle',
       iconComponent: XCircle,
-      closeButton: 'text-red-400 hover:text-red-600'
+      closeButton: 'text-rose-700/70 hover:text-rose-900 hover:bg-rose-200/60',
     },
     warning: {
-      bg: 'bg-yellow-100',
-      border: 'border-yellow-400',
-      text: 'text-yellow-700',
-      icon: 'text-yellow-400',
+      shell: 'border-amber-300/80 text-amber-950 bg-amber-50/90',
+      bubble: 'lp-bubble-amber lp-shape-drop',
       iconComponent: AlertTriangle,
-      closeButton: 'text-yellow-400 hover:text-yellow-600'
+      closeButton: 'text-amber-700/70 hover:text-amber-900 hover:bg-amber-200/60',
     },
     info: {
-      bg: 'bg-blue-100',
-      border: 'border-blue-400',
-      text: 'text-blue-700',
-      icon: 'text-blue-400',
+      shell: 'border-sky-300/80 text-sky-950 bg-sky-50/90',
+      bubble: 'lp-bubble-sky lp-shape-bean',
       iconComponent: Info,
-      closeButton: 'text-blue-400 hover:text-blue-600'
-    }
+      closeButton: 'text-sky-700/70 hover:text-sky-900 hover:bg-sky-200/60',
+    },
   };
 
-  // Position classes
   const positionClasses = {
     'top-left': 'top-4 left-4',
-    'top-center': 'top-4 left-1/2 transform -translate-x-1/2',
+    'top-center': 'top-4 left-1/2 -translate-x-1/2',
     'top-right': 'top-4 right-4',
     'bottom-left': 'bottom-4 left-4',
-    'bottom-center': 'bottom-4 left-1/2 transform -translate-x-1/2',
-    'bottom-right': 'bottom-4 right-4'
+    'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2',
+    'bottom-right': 'bottom-4 right-4',
   };
 
-  const styles = notificationStyles[type];
+  const styles = notificationStyles[type] || notificationStyles.info;
   const IconComponent = styles.iconComponent;
 
   return (
-    <div className={`fixed ${positionClasses[position]} z-[9999]`}>
-      <div className={`${styles.bg} border ${styles.border} ${styles.text} px-4 py-3 rounded-md shadow-2xl max-w-md backdrop-blur-sm`}>
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <IconComponent className={`h-5 w-5 ${styles.icon}`} />
-          </div>
-          <div className="ml-3">
-            <p className="text-sm font-medium">{message}</p>
-          </div>
-          <div className="ml-auto pl-3">
-            <button
-              onClick={onClose}
-              className={`inline-flex ${styles.closeButton} transition-colors duration-200`}
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
+    <div className={`fixed ${positionClasses[position]} z-[9999] max-w-md w-[calc(100%-2rem)] sm:w-auto`}>
+      <div
+        className={`${styles.shell} jc-toast-pop rounded-full border-2 backdrop-blur-xl px-3.5 py-2.5 shadow-[0_18px_40px_-14px_rgba(15,23,42,0.3)] flex items-center gap-3`}
+      >
+        <div className={`lp-bubble ${styles.bubble} w-9 h-9 flex-shrink-0`}>
+          <IconComponent className="w-4 h-4" />
         </div>
+        <p className="text-xs sm:text-sm font-semibold leading-snug flex-1">{message}</p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Dismiss notification"
+          className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${styles.closeButton}`}
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

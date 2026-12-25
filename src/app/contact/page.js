@@ -3,8 +3,23 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import {
+  ArrowLeft,
+  Mail,
+  Phone,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  AlertCircle,
+  MessageCircle,
+  Info,
+} from 'lucide-react';
+import useJellyTheme from '@/hooks/useJellyTheme';
+import JellyShell, { JellyPaletteButton } from '@/components/ui/JellyShell';
 
 export default function ContactUs() {
+  const { theme, nextTheme } = useJellyTheme();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -13,16 +28,12 @@ export default function ContactUs() {
     message: '',
     inquiryType: 'general'
   });
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -31,7 +42,6 @@ export default function ContactUs() {
     setSubmitStatus(null);
 
     try {
-      // Create WhatsApp message
       const whatsappMessage = `*New Contact Form Submission*
 
 *Name:* ${formData.name}
@@ -46,13 +56,10 @@ ${formData.message}
 ---
 Sent from AboutWebsite Contact Form`;
 
-      // Encode message for WhatsApp URL
       const encodedMessage = encodeURIComponent(whatsappMessage);
       const whatsappUrl = `https://wa.me/917667267787?text=${encodedMessage}`;
-      
-      // Open WhatsApp in new tab
       window.open(whatsappUrl, '_blank');
-      
+
       setSubmitStatus('success');
       setFormData({
         name: '',
@@ -62,7 +69,7 @@ Sent from AboutWebsite Contact Form`;
         message: '',
         inquiryType: 'general'
       });
-    } catch (error) {
+    } catch {
       setSubmitStatus('error');
     } finally {
       setIsSubmitting(false);
@@ -70,315 +77,288 @@ Sent from AboutWebsite Contact Form`;
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-      {/* Header */}
-      <header className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-700">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-            <Image
-              src="/logo.PNG" 
-              alt="AboutWebsite Logo" 
-              width={32}
-              height={32}
-              className="w-32 h-14 object-contain"
-              unoptimized={true}
-            />
-            </div>
-            <Link 
-              href="/" 
-              className="px-6 py-2 bg-gradient-to-r from-sky-500 to-sky-600 text-white rounded-lg hover:from-sky-600 hover:to-sky-700 transition-all duration-300 font-medium"
-            >
-              Back to Home
+    <JellyShell theme={theme}>
+      <header className="pt-4 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <nav className="jc-nav-pill rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-3">
+            <Link href="/" className="jc-btn-soft px-3.5 py-2 text-xs sm:text-sm gap-1.5">
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Back Home</span>
             </Link>
-          </div>
+
+            <Link href="/" className="flex items-center flex-shrink-0">
+              <Image
+                src="/logo.PNG"
+                alt="AboutWebsite Logo"
+                width={120}
+                height={42}
+                className="w-24 sm:w-28 h-10 object-contain"
+                unoptimized={true}
+              />
+            </Link>
+
+            <JellyPaletteButton theme={theme} onSwap={nextTheme} />
+          </nav>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-6 py-12">
-        <div className="max-w-6xl mx-auto">
-          {/* Title */}
-          <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              Contact Us
-            </h1>
-            <p className="text-xl text-gray-300">
-              Get in touch with our team for support, inquiries, or feedback
-            </p>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div className="text-center mb-12">
+          <div
+            className="jc-orb-gloss lp-shape-blob w-20 h-18 mx-auto mb-5 text-white"
+            style={{ background: theme.jellyGrad }}
+          >
+            <MessageCircle className="w-8 h-8 relative z-10" />
+          </div>
+          <h1 className="jc-display jc-ink text-4xl sm:text-5xl font-bold mb-3">
+            Contact Us
+          </h1>
+          <p className="jc-muted text-base sm:text-xl font-medium max-w-xl mx-auto">
+            Get in touch with our team for support, inquiries, or feedback
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Contact Form */}
+          <div className="jc-soft-pill-card p-6 sm:p-8">
+            <h2 className="jc-display jc-ink text-2xl sm:text-3xl font-bold mb-6">
+              Send us a Message
+            </h2>
+
+            {submitStatus === 'success' && (
+              <div className="mb-6 p-4 rounded-2xl bg-emerald-500/20 border-2 border-emerald-500/40 flex items-center gap-3 text-emerald-950">
+                <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-700" />
+                <span className="text-sm font-semibold">
+                  WhatsApp opened! Please send the message to complete your inquiry.
+                </span>
+              </div>
+            )}
+
+            {submitStatus === 'error' && (
+              <div className="mb-6 p-4 rounded-2xl bg-rose-500/20 border-2 border-rose-500/40 flex items-center gap-3 text-rose-950">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-700" />
+                <span className="text-sm font-semibold">
+                  Failed to send message. Please try again.
+                </span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="name" className="jc-ink block text-sm font-bold mb-1.5">Full Name *</label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  required
+                  className="jc-input px-4 py-3 text-sm font-medium"
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="email" className="jc-ink block text-sm font-bold mb-1.5">Email Address *</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
+                  className="jc-input px-4 py-3 text-sm font-medium"
+                  placeholder="Enter your email address"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="phone" className="jc-ink block text-sm font-bold mb-1.5">Phone Number</label>
+                <input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleInputChange}
+                  className="jc-input px-4 py-3 text-sm font-medium"
+                  placeholder="Enter your phone number"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="inquiryType" className="jc-ink block text-sm font-bold mb-1.5">Inquiry Type *</label>
+                <select
+                  id="inquiryType"
+                  name="inquiryType"
+                  value={formData.inquiryType}
+                  onChange={handleInputChange}
+                  required
+                  className="jc-input px-4 py-3 text-sm font-semibold"
+                >
+                  <option value="general">General Inquiry</option>
+                  <option value="support">Technical Support</option>
+                  <option value="billing">Billing &amp; Payments</option>
+                  <option value="feature">Feature Request</option>
+                  <option value="partnership">Partnership</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="subject" className="jc-ink block text-sm font-bold mb-1.5">Subject *</label>
+                <input
+                  type="text"
+                  id="subject"
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleInputChange}
+                  required
+                  className="jc-input px-4 py-3 text-sm font-medium"
+                  placeholder="Brief subject of your inquiry"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="message" className="jc-ink block text-sm font-bold mb-1.5">Message *</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  required
+                  rows={5}
+                  className="jc-input px-4 py-3 text-sm font-medium resize-y"
+                  placeholder="Please describe your inquiry in detail..."
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="jc-btn-primary w-full py-3.5 text-base disabled:opacity-60"
+              >
+                <span className="relative z-10 flex items-center gap-2">
+                  <Send className="w-4 h-4" />
+                  <span>{isSubmitting ? 'Opening WhatsApp...' : 'Send via WhatsApp'}</span>
+                </span>
+              </button>
+            </form>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-            {/* Contact Form */}
-            <div className="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-700">
-              <h2 className="text-2xl font-bold text-white mb-6">Send us a Message</h2>
-              
-              {submitStatus === 'success' && (
-                <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span className="text-green-400 font-medium">WhatsApp opened! Please send the message to complete your inquiry.</span>
-                  </div>
-                </div>
-              )}
-
-              {submitStatus === 'error' && (
-                <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <svg className="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    <span className="text-red-400 font-medium">Failed to send message. Please try again.</span>
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Name */}
-                <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300"
-                    placeholder="Enter your full name"
-                  />
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300"
-                    placeholder="Enter your email address"
-                  />
-                </div>
-
-                {/* Phone */}
-                <div>
-                  <label htmlFor="phone" className="block text-sm font-medium text-gray-300 mb-2">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    id="phone"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300"
-                    placeholder="Enter your phone number"
-                  />
-                </div>
-
-                {/* Inquiry Type */}
-                <div>
-                  <label htmlFor="inquiryType" className="block text-sm font-medium text-gray-300 mb-2">
-                    Inquiry Type *
-                  </label>
-                  <select
-                    id="inquiryType"
-                    name="inquiryType"
-                    value={formData.inquiryType}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300"
-                  >
-                    <option value="general">General Inquiry</option>
-                    <option value="support">Technical Support</option>
-                    <option value="billing">Billing & Payments</option>
-                    <option value="feature">Feature Request</option>
-                    <option value="partnership">Partnership</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                {/* Subject */}
-                <div>
-                  <label htmlFor="subject" className="block text-sm font-medium text-gray-300 mb-2">
-                    Subject *
-                  </label>
-                  <input
-                    type="text"
-                    id="subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300"
-                    placeholder="Brief subject of your inquiry"
-                  />
-                </div>
-
-                {/* Message */}
-                <div>
-                  <label htmlFor="message" className="block text-sm font-medium text-gray-300 mb-2">
-                    Message *
-                  </label>
-                  <textarea
-                    id="message"
-                    name="message"
-                    value={formData.message}
-                    onChange={handleInputChange}
-                    required
-                    rows={6}
-                    className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all duration-300 resize-vertical"
-                    placeholder="Please describe your inquiry in detail..."
-                  />
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full py-3 px-6 rounded-lg font-medium transition-all duration-300 ${
-                    isSubmitting
-                      ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-sky-500 to-sky-600 text-white hover:from-sky-600 hover:to-sky-700 transform hover:scale-105'
-                  }`}
-                >
-                  {isSubmitting ? (
-                    <div className="flex items-center justify-center space-x-2">
-                      <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      <span>Opening WhatsApp...</span>
+          {/* Contact Info & Hours & FAQ */}
+          <div className="space-y-6">
+            <div className="jc-soft-pill-card p-6 sm:p-8">
+              <h2 className="jc-display jc-ink text-2xl font-bold mb-6">Get in Touch</h2>
+              <div className="space-y-5">
+                {[
+                  {
+                    title: 'Email',
+                    sub: 'Send us an email anytime',
+                    value: 'support@aboutwebsite.in',
+                    href: 'mailto:support@aboutwebsite.in',
+                    icon: Mail,
+                    grad: 'radial-gradient(circle at 30% 25%, #EFF9FF, #38BDF8 55%, #075985)',
+                    shape: 'lp-shape-blob',
+                  },
+                  {
+                    title: 'Phone',
+                    sub: 'Call us during business hours',
+                    value: '+91-7667267787',
+                    href: 'tel:+91-7667267787',
+                    icon: Phone,
+                    grad: 'radial-gradient(circle at 30% 25%, #EDFFF8, #34D399 55%, #047857)',
+                    shape: 'lp-shape-squircle',
+                  },
+                  {
+                    title: 'Address',
+                    sub: 'Our office location',
+                    value: 'India',
+                    href: null,
+                    icon: MapPin,
+                    grad: 'radial-gradient(circle at 30% 25%, #FFE7D8, #FF7D4E 55%, #D92D20)',
+                    shape: 'lp-shape-drop',
+                  },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.title} className="flex items-start gap-4">
+                      <div
+                        className={`jc-orb-gloss ${item.shape} w-13 h-12 text-white flex-shrink-0`}
+                        style={{ background: item.grad }}
+                      >
+                        <Icon className="w-5 h-5 relative z-10" />
+                      </div>
+                      <div>
+                        <h3 className="jc-display jc-ink text-lg font-bold">{item.title}</h3>
+                        <p className="jc-muted text-sm font-medium">{item.sub}</p>
+                        {item.href ? (
+                          <a href={item.href} className="jc-ink font-bold text-sm underline decoration-2 underline-offset-2 hover:opacity-70">
+                            {item.value}
+                          </a>
+                        ) : (
+                          <p className="jc-ink font-bold text-sm">{item.value}</p>
+                        )}
+                      </div>
                     </div>
-                  ) : (
-                    'Send via WhatsApp'
-                  )}
-                </button>
-              </form>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Contact Information */}
-            <div className="space-y-8">
-              {/* Contact Details */}
-              <div className="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-700">
-                <h2 className="text-2xl font-bold text-white mb-6">Get in Touch</h2>
-                
-                <div className="space-y-6">
-                  {/* Email */}
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-sky-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-white mb-1">Email</h3>
-                      <p className="text-gray-300 mb-2">Send us an email anytime</p>
-                      <a href="mailto:support@aboutwebsite.in" className="text-sky-400 hover:text-sky-300 transition-colors">
-                        support@aboutwebsite.in
-                      </a>
-                    </div>
-                  </div>
+            <div className="jc-soft-pill-card p-6 sm:p-8">
+              <div className="flex items-center gap-3 mb-5">
+                <div
+                  className="jc-orb-gloss lp-shape-squircle w-11 h-11 text-white flex-shrink-0"
+                  style={{ background: 'radial-gradient(circle at 30% 25%, #F8F3FF, #A78BFA 55%, #5B21B6)' }}
+                >
+                  <Clock className="w-5 h-5 relative z-10" />
+                </div>
+                <h2 className="jc-display jc-ink text-2xl font-bold">Business Hours</h2>
+              </div>
 
-                  {/* Phone */}
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-sky-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-white mb-1">Phone</h3>
-                      <p className="text-gray-300 mb-2">Call us during business hours</p>
-                      <a href="tel:+91-7667267787" className="text-sky-400 hover:text-sky-300 transition-colors">
-                        +91-7667267787
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* Address */}
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-sky-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-white mb-1">Address</h3>
-                      <p className="text-gray-300 mb-2">Our office location</p>
-                      <p className="text-gray-300">India</p>
-                    </div>
-                  </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between items-center jc-subpill rounded-2xl px-4 py-2.5">
+                  <span className="jc-muted font-semibold">Monday - Friday</span>
+                  <span className="jc-ink font-bold">9:00 AM - 6:00 PM IST</span>
+                </div>
+                <div className="flex justify-between items-center jc-subpill rounded-2xl px-4 py-2.5">
+                  <span className="jc-muted font-semibold">Saturday</span>
+                  <span className="jc-ink font-bold">10:00 AM - 4:00 PM IST</span>
+                </div>
+                <div className="flex justify-between items-center jc-subpill rounded-2xl px-4 py-2.5">
+                  <span className="jc-muted font-semibold">Sunday</span>
+                  <span className="jc-muted opacity-75 font-semibold">Closed</span>
                 </div>
               </div>
 
-              {/* Business Hours */}
-              <div className="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-700">
-                <h2 className="text-2xl font-bold text-white mb-6">Business Hours</h2>
-                
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-300">Monday - Friday</span>
-                    <span className="text-white font-medium">9:00 AM - 6:00 PM IST</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-300">Saturday</span>
-                    <span className="text-white font-medium">10:00 AM - 4:00 PM IST</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-gray-300">Sunday</span>
-                    <span className="text-gray-400">Closed</span>
-                  </div>
-                </div>
-
-                <div className="mt-6 p-4 bg-blue-500/20 border border-blue-500/50 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <svg className="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="text-blue-400 text-sm">
-                      We typically respond to emails within 24 hours during business days.
-                    </span>
-                  </div>
-                </div>
+              <div className="mt-5 jc-subpill rounded-2xl p-4 flex items-center gap-3">
+                <Info className="w-5 h-5 jc-ink flex-shrink-0" />
+                <span className="jc-muted text-xs sm:text-sm font-semibold">
+                  We typically respond to emails within 24 hours during business days.
+                </span>
               </div>
+            </div>
 
-              {/* FAQ */}
-              <div className="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-8 border border-gray-700">
-                <h2 className="text-2xl font-bold text-white mb-6">Frequently Asked Questions</h2>
-                
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">How quickly do you respond?</h3>
-                    <p className="text-gray-300 text-sm">We typically respond to all inquiries within 24 hours during business days.</p>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">Do you offer phone support?</h3>
-                    <p className="text-gray-300 text-sm">Yes, we provide phone support during business hours for urgent technical issues.</p>
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">What&apos;s the best way to reach you?</h3>
-                    <p className="text-gray-300 text-sm">Email is usually the fastest way to get help, but feel free to call for urgent matters.</p>
-                  </div>
+            <div className="jc-soft-pill-card p-6 sm:p-8">
+              <h2 className="jc-display jc-ink text-2xl font-bold mb-5">Frequently Asked Questions</h2>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="jc-display jc-ink text-base font-bold mb-1">How quickly do you respond?</h3>
+                  <p className="jc-muted text-sm font-medium">We typically respond to all inquiries within 24 hours during business days.</p>
+                </div>
+                <div>
+                  <h3 className="jc-display jc-ink text-base font-bold mb-1">Do you offer phone support?</h3>
+                  <p className="jc-muted text-sm font-medium">Yes, we provide phone support during business hours for urgent technical issues.</p>
+                </div>
+                <div>
+                  <h3 className="jc-display jc-ink text-base font-bold mb-1">What&apos;s the best way to reach you?</h3>
+                  <p className="jc-muted text-sm font-medium">Email is usually the fastest way to get help, but feel free to call for urgent matters.</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </main>
-    </div>
+    </JellyShell>
   );
 }

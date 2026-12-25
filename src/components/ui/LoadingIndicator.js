@@ -1,23 +1,27 @@
 'use client';
 
 import React from 'react';
+import useJellyTheme from '@/hooks/useJellyTheme';
+import JellyShell from '@/components/ui/JellyShell';
 
-const LoadingIndicator = ({ text = "Loading..." }) => {
+const LoadingIndicator = ({ text = 'Loading...' }) => {
+  const { theme } = useJellyTheme();
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="bg-white rounded-lg shadow-lg px-6 py-4 flex items-center space-x-3">
-        {/* Animated blue dot */}
-        <div className="relative">
-          <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
-          <div className="absolute inset-0 w-3 h-3 bg-blue-500 rounded-full animate-ping opacity-75"></div>
+    <JellyShell theme={theme} className="flex items-center justify-center p-4">
+      <div className="jc-soft-pill-card px-8 py-6 flex items-center gap-4">
+        <div
+          className="jc-orb-gloss w-14 h-12 flex-shrink-0 animate-bounce"
+          style={{ background: theme.jellyGrad, borderRadius: theme.radius }}
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
         </div>
-        
-        {/* Loading text */}
-        <span className="text-gray-800 font-medium text-sm">
-          {text}
-        </span>
+        <div>
+          <p className="jc-display jc-ink text-lg font-bold leading-tight">{text}</p>
+          <p className="jc-muted text-xs font-medium mt-0.5">Just a squishy moment...</p>
+        </div>
       </div>
-    </div>
+    </JellyShell>
   );
 };
 

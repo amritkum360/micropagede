@@ -3,51 +3,39 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import { 
-  CreditCard, 
-  Calendar, 
-  DollarSign, 
-  CheckCircle, 
-  Clock, 
+import useJellyTheme from '@/hooks/useJellyTheme';
+import JellyShell, { JellyPaletteButton } from '@/components/ui/JellyShell';
+import {
+  CreditCard,
+  Calendar,
+  CheckCircle2,
+  Clock,
   AlertCircle,
   Download,
   Filter,
   Search,
-  ArrowLeft
+  ArrowLeft,
+  RefreshCw,
 } from 'lucide-react';
 import LoadingIndicator from '@/components/ui/LoadingIndicator';
 
 function BillingHistoryContent() {
   const { user } = useAuth();
+  const { theme, nextTheme } = useJellyTheme();
   const [billingHistory, setBillingHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all'); // all, successful, pending, failed
+  const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   const loadBillingHistory = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Debug user object
-      console.log('🔍 User object in billing history:', user);
-      console.log('🔍 User ID fields:', {
-        id: user?.id,
-        _id: user?._id,
-        userId: user?.userId
-      });
-      
-      // Get the correct user ID
       const userId = user?._id || user?.id || user?.userId;
-      
       if (!userId) {
-        console.error('❌ No user ID found');
         setBillingHistory([]);
         return;
       }
-      
-      console.log('🔄 Loading billing history for user:', userId);
-      
-      // Fetch billing history from backend
+
       const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
       const response = await fetch(`${API_BASE_URL}/razorpay/payments?userId=${userId}`, {
         headers: {
@@ -55,31 +43,15 @@ function BillingHistoryContent() {
           'Content-Type': 'application/json'
         }
       });
-      
-      console.log('📡 API Response status:', response.status);
-      
+
       if (response.ok) {
         const data = await response.json();
-        console.log('✅ Real billing data loaded:', data);
-        console.log('📊 Payment count:', data.payments?.length || 0);
-        console.log('🔍 User ID:', userId);
-        
-        if (data.payments && data.payments.length > 0) {
-          console.log('💰 Payments found:', data.payments);
-        } else {
-          console.log('📝 No payments found for user');
-        }
-        
         setBillingHistory(data.payments || []);
       } else {
-        const errorData = await response.text();
-        console.error('❌ Failed to load billing history:', response.status);
-        console.error('❌ Error details:', errorData);
         setBillingHistory([]);
       }
     } catch (error) {
       console.error('❌ Error loading billing history:', error);
-      console.error('❌ Error stack:', error.stack);
       setBillingHistory([]);
     } finally {
       setLoading(false);
@@ -90,44 +62,30 @@ function BillingHistoryContent() {
     loadBillingHistory();
   }, [loadBillingHistory]);
 
-  // Real billing data loading - no mock data
-
   const getStatusIcon = (status) => {
     switch (status) {
-      case 'completed':
-        return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'pending':
-        return <Clock className="w-5 h-5 text-yellow-500" />;
-      case 'failed':
-        return <AlertCircle className="w-5 h-5 text-red-500" />;
-      default:
-        return <Clock className="w-5 h-5 text-gray-500" />;
+      case 'completed': return <CheckCircle2 className="w-4 h-4 text-emerald-700" />;
+      case 'pending': return <Clock className="w-4 h-4 text-amber-700" />;
+      case 'failed': return <AlertCircle className="w-4 h-4 text-rose-700" />;
+      default: return <Clock className="w-4 h-4 jc-muted" />;
     }
   };
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'completed':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'pending':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'failed':
-        return 'bg-red-100 text-red-800 border-red-200';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'completed': return 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40';
+      case 'pending': return 'bg-amber-500/20 text-amber-900 border-amber-500/40';
+      case 'failed': return 'bg-rose-500/20 text-rose-900 border-rose-500/40';
+      default: return 'bg-white/60 jc-muted border-white/80';
     }
   };
 
   const getStatusText = (status) => {
     switch (status) {
-      case 'completed':
-        return 'Completed';
-      case 'pending':
-        return 'Pending';
-      case 'failed':
-        return 'Failed';
-      default:
-        return 'Unknown';
+      case 'completed': return 'Completed';
+      case 'pending': return 'Pending';
+      case 'failed': return 'Failed';
+      default: return 'Unknown';
     }
   };
 
@@ -136,7 +94,7 @@ function BillingHistoryContent() {
       style: 'currency',
       currency: currency || 'INR',
       minimumFractionDigits: 2
-    }).format(amount / 100); // Convert from paise to rupees
+    }).format(amount / 100);
   };
 
   const formatDate = (date) => {
@@ -151,29 +109,22 @@ function BillingHistoryContent() {
 
   const filteredBillingHistory = billingHistory.filter(bill => {
     const matchesFilter = filter === 'all' || bill.status === filter;
-    
-    // Safe property access with null checks
     const description = bill.description || '';
     const paymentId = bill.paymentId || bill.razorpayPaymentId || '';
     const orderId = bill.orderId || bill.razorpayOrderId || '';
-    
-    const matchesSearch = description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         paymentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         orderId.toLowerCase().includes(searchTerm.toLowerCase());
-    
+    const matchesSearch =
+      description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      paymentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      orderId.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesFilter && matchesSearch;
   });
 
   const downloadInvoice = async (bill) => {
     try {
-      // Use billing service for real invoice download
       const { downloadInvoice: downloadInvoiceService } = await import('@/services/billingService');
       await downloadInvoiceService(bill);
-      console.log('✅ Invoice downloaded successfully for:', bill.paymentId || bill.razorpayPaymentId);
     } catch (error) {
       console.error('❌ Error downloading invoice:', error);
-      
-      // Fallback to simple invoice download
       const invoiceData = `
 INVOICE
 
@@ -194,7 +145,7 @@ ${bill.notes?.days ? `Duration: ${bill.notes.days} days` : ''}
 
 Thank you for your business!
       `.trim();
-      
+
       const blob = new Blob([invoiceData], { type: 'text/plain' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -210,112 +161,111 @@ Thank you for your business!
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm shadow-sm border-b border-gray-200/50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-4">
+    <JellyShell theme={theme}>
+      <header className="pt-4 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto">
+          <nav className="jc-nav-pill rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="jc-btn-soft px-3.5 py-2 text-xs sm:text-sm gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Back</span>
+            </button>
+
+            <h1 className="jc-display jc-ink text-lg sm:text-2xl font-bold truncate">
+              Billing History
+            </h1>
+
+            <div className="flex items-center gap-2">
+              <JellyPaletteButton theme={theme} onSwap={nextTheme} />
               <button
-                onClick={() => window.history.back()}
-                className="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Dashboard
-              </button>
-              <h1 className="text-2xl font-bold text-gray-900">Billing History</h1>
-            </div>
-            
-            <div className="flex items-center space-x-3">
-              <button
+                type="button"
                 onClick={loadBillingHistory}
                 disabled={loading}
-                className="inline-flex items-center px-4 py-2 border border-indigo-300 text-sm font-medium rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 shadow-sm disabled:opacity-50"
+                className="jc-btn-soft w-10 h-10 sm:w-auto sm:px-4 p-0 text-xs sm:text-sm gap-1.5 disabled:opacity-50"
+                aria-label="Refresh billing history"
               >
-                <svg className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                {loading ? 'Refreshing...' : 'Refresh'}
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Refresh</span>
               </button>
             </div>
-          </div>
+          </nav>
         </div>
       </header>
 
-              {/* Main Content */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
-            <div className="flex items-center">
-              <div className="p-3 bg-gradient-to-r from-green-500 to-emerald-600 rounded-xl">
-                <CheckCircle className="h-6 w-6 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Paid</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  ₹{billingHistory
-                    .filter(bill => bill.status === 'completed')
-                    .reduce((sum, bill) => sum + (bill.amount / 100), 0)
-                    .toLocaleString('en-IN')}
-                </p>
-              </div>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+          <div className="jc-soft-pill-card p-6 flex items-center gap-4">
+            <div
+              className="jc-orb-gloss lp-shape-blob w-14 h-13 flex-shrink-0 text-white"
+              style={{ background: 'radial-gradient(circle at 30% 25%, #EDFFF8, #34D399 55%, #047857)' }}
+            >
+              <CheckCircle2 className="w-6 h-6 relative z-10" />
+            </div>
+            <div>
+              <p className="jc-muted text-xs font-bold uppercase tracking-wider">Total Paid</p>
+              <p className="jc-display jc-ink text-2xl sm:text-3xl font-bold mt-0.5">
+                ₹{billingHistory
+                  .filter(bill => bill.status === 'completed')
+                  .reduce((sum, bill) => sum + (bill.amount / 100), 0)
+                  .toLocaleString('en-IN')}
+              </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
-            <div className="flex items-center">
-              <div className="p-3 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl">
-                <Calendar className="h-6 w-6 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Transactions</p>
-                <p className="text-2xl font-bold text-gray-900">{billingHistory.length}</p>
-              </div>
+          <div className="jc-soft-pill-card p-6 flex items-center gap-4">
+            <div
+              className="jc-orb-gloss lp-shape-squircle w-14 h-14 flex-shrink-0 text-white"
+              style={{ background: 'radial-gradient(circle at 30% 25%, #EFF9FF, #38BDF8 55%, #075985)', animationDelay: '0.6s' }}
+            >
+              <Calendar className="w-6 h-6 relative z-10" />
+            </div>
+            <div>
+              <p className="jc-muted text-xs font-bold uppercase tracking-wider">Transactions</p>
+              <p className="jc-display jc-ink text-2xl sm:text-3xl font-bold mt-0.5">{billingHistory.length}</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
-            <div className="flex items-center">
-              <div className="p-3 bg-gradient-to-r from-yellow-500 to-orange-600 rounded-xl">
-                <Clock className="h-6 w-6 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Pending Payments</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {billingHistory.filter(bill => bill.status === 'pending').length}
-                </p>
-              </div>
+          <div className="jc-soft-pill-card p-6 flex items-center gap-4">
+            <div
+              className="jc-orb-gloss lp-shape-drop w-13 h-14 flex-shrink-0 text-white"
+              style={{ background: 'radial-gradient(circle at 30% 25%, #FFFDF2, #FFD644 55%, #B45309)', animationDelay: '1.2s' }}
+            >
+              <Clock className="w-6 h-6 relative z-10" />
+            </div>
+            <div>
+              <p className="jc-muted text-xs font-bold uppercase tracking-wider">Pending</p>
+              <p className="jc-display jc-ink text-2xl sm:text-3xl font-bold mt-0.5">
+                {billingHistory.filter(bill => bill.status === 'pending').length}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Filters and Search */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 mb-6">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex flex-col sm:flex-row gap-4">
-              {/* Search */}
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                                     <input
-                     type="text"
-                     placeholder="Search by description, payment ID, or order ID..."
-                     value={searchTerm}
-                     onChange={(e) => setSearchTerm(e.target.value)}
-                     className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200"
-                   />
-                </div>
+        <div className="jc-soft-pill-card overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-white/60">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 jc-muted opacity-70 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search description, payment ID, or order ID..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="jc-input pl-10 pr-4 py-3 text-sm font-medium"
+                />
               </div>
 
-              {/* Filter */}
               <div className="flex items-center gap-2">
-                <Filter className="h-5 w-5 text-gray-400" />
-                                 <select
-                   value={filter}
-                   onChange={(e) => setFilter(e.target.value)}
-                   className="px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all duration-200"
-                 >
+                <Filter className="w-4 h-4 jc-muted flex-shrink-0" />
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  className="jc-input px-4 py-3 text-sm font-semibold sm:w-auto"
+                >
                   <option value="all">All Transactions</option>
                   <option value="completed">Completed</option>
                   <option value="pending">Pending</option>
@@ -325,114 +275,100 @@ Thank you for your business!
             </div>
           </div>
 
-          {/* Billing History Table */}
-          
-          {/* No payments message */}
-          {billingHistory.length === 0 && !loading && (
+          {billingHistory.length === 0 && !loading ? (
             <div className="p-12 text-center">
-              <CreditCard className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Payment History</h3>
-              <p className="text-gray-500 mb-4">You haven&apos;t made any payments yet. Your billing history will appear here after you subscribe to a plan.</p>
-              <button
-                onClick={() => window.history.back()}
-                className="inline-flex items-center px-4 py-2 border border-indigo-300 text-sm font-medium rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200"
+              <div
+                className="jc-orb-gloss lp-shape-blob w-20 h-18 mx-auto mb-4 text-white"
+                style={{ background: 'var(--jc-jelly-grad)' }}
               >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Dashboard
+                <CreditCard className="w-8 h-8 relative z-10" />
+              </div>
+              <h3 className="jc-display jc-ink text-2xl font-bold mb-2">No Payment History</h3>
+              <p className="jc-muted text-sm font-medium mb-6 max-w-md mx-auto">
+                Your billing history will appear here after subscribing to a publishing plan.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="jc-btn-primary px-6 py-3 text-sm"
+              >
+                <ArrowLeft className="w-4 h-4 relative z-10" />
+                <span className="relative z-10">Back to Dashboard</span>
               </button>
             </div>
-          )}
-          
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Transaction
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Amount
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Date
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredBillingHistory.length === 0 ? (
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full">
+                <thead className="border-b border-white/60">
                   <tr>
-                    <td colSpan="5" className="px-6 py-12 text-center text-gray-500">
-                      <CreditCard className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                      <p className="text-lg font-medium">No transactions found</p>
-                      <p className="text-sm">Try adjusting your search or filter criteria</p>
-                    </td>
+                    <th className="px-6 py-3.5 text-left text-xs font-extrabold jc-ink uppercase tracking-wider">Transaction</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-extrabold jc-ink uppercase tracking-wider">Amount</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-extrabold jc-ink uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-extrabold jc-ink uppercase tracking-wider">Date</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-extrabold jc-ink uppercase tracking-wider">Actions</th>
                   </tr>
-                ) : (
-                  filteredBillingHistory.map((bill) => (
-                    <tr key={bill.id || bill._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4">
-                                                 <div>
-                           <div className="text-sm font-medium text-gray-900">
-                             {bill.description || `Website Publishing - ${bill.notes?.plan || 'Subscription'}`}
-                           </div>
-                           <div className="text-sm text-gray-500 space-y-1">
-                             <div>Payment ID: {bill.paymentId || bill.razorpayPaymentId || 'N/A'}</div>
-                             <div>Order ID: {bill.orderId || bill.razorpayOrderId || 'N/A'}</div>
-                             {bill.notes?.plan && <div>Plan: {bill.notes.plan}</div>}
-                             {bill.notes?.days && <div>Duration: {bill.notes.days} days</div>}
-                           </div>
-                         </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-medium text-gray-900">
-                          {formatAmount(bill.amount, bill.currency)}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {bill.currency}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center">
-                          {getStatusIcon(bill.status)}
-                          <span className={`ml-2 inline-flex px-2 py-1 text-xs font-semibold rounded-full border ${getStatusColor(bill.status)}`}>
-                            {getStatusText(bill.status)}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm text-gray-900">
-                          {formatDate(bill.createdAt)}
-                        </div>
-                        {bill.completedAt && bill.status === 'completed' && (
-                          <div className="text-sm text-gray-500">
-                            Completed: {formatDate(bill.completedAt)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4">
-                                                 <button
-                           onClick={() => downloadInvoice(bill)}
-                           className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200"
-                         >
-                          <Download className="h-4 w-4 mr-1" />
-                          Invoice
-                        </button>
+                </thead>
+                <tbody className="divide-y divide-white/40">
+                  {filteredBillingHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="px-6 py-12 text-center">
+                        <CreditCard className="w-10 h-10 jc-muted mx-auto mb-3 opacity-60" />
+                        <p className="jc-display jc-ink text-lg font-bold">No transactions found</p>
+                        <p className="jc-muted text-sm mt-1">Try adjusting your search or filter</p>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    filteredBillingHistory.map((bill) => (
+                      <tr key={bill.id || bill._id} className="hover:bg-white/30 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="jc-ink text-sm font-bold">
+                            {bill.description || `Website Publishing - ${bill.notes?.plan || 'Subscription'}`}
+                          </div>
+                          <div className="jc-muted text-xs space-y-0.5 mt-1 font-mono">
+                            <div>Payment: {bill.paymentId || bill.razorpayPaymentId || 'N/A'}</div>
+                            <div>Order: {bill.orderId || bill.razorpayOrderId || 'N/A'}</div>
+                            {bill.notes?.plan && <div className="font-sans font-semibold">Plan: {bill.notes.plan}</div>}
+                            {bill.notes?.days && <div className="font-sans font-semibold">Duration: {bill.notes.days} days</div>}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="jc-display jc-ink text-base font-bold">
+                            {formatAmount(bill.amount, bill.currency)}
+                          </div>
+                          <div className="jc-muted text-xs font-semibold">{bill.currency}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full border ${getStatusColor(bill.status)}`}>
+                            {getStatusIcon(bill.status)}
+                            <span>{getStatusText(bill.status)}</span>
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="jc-ink text-sm font-semibold">{formatDate(bill.createdAt)}</div>
+                          {bill.completedAt && bill.status === 'completed' && (
+                            <div className="jc-muted text-xs mt-0.5">Completed: {formatDate(bill.completedAt)}</div>
+                          )}
+                        </td>
+                        <td className="px-6 py-4">
+                          <button
+                            type="button"
+                            onClick={() => downloadInvoice(bill)}
+                            className="jc-btn-soft px-3.5 py-2 text-xs gap-1.5"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Invoice</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
-    </div>
+      </main>
+    </JellyShell>
   );
 }
 

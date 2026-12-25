@@ -1,921 +1,1390 @@
-
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
-import Image from "next/image";
 import Link from 'next/link';
+import Image from 'next/image';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  Play,
+  Pause,
+  RefreshCw,
+  ArrowRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+  Rocket,
+  Globe2,
+  Palette,
+  Eye,
+  LayoutDashboard,
+  Menu,
+  X,
+  Hand,
+  Check,
+  ExternalLink,
+  Briefcase,
+  Stethoscope,
+  Dumbbell,
+} from 'lucide-react';
+import { SUBSCRIPTION_PLANS } from '@/config/subscriptionPlans';
+
+const THEMES = [
+  {
+    id: 'portfolio',
+    mode: 'Portfolio',
+    colorName: 'Peach Coral',
+    headline: 'Your story. Your site.',
+    accentWord: 'Purely effortless.',
+    subtitle: 'Show projects, skills, and bio on one juicy single-page link that stands out everywhere.',
+    bg: 'radial-gradient(circle at 20% 15%, #FFE7D8 0%, #FFD2B8 48%, #FFC0A6 100%)',
+    blobA: 'rgba(255, 128, 78, 0.45)',
+    blobB: 'rgba(255, 198, 122, 0.5)',
+    splash: '#FF7D4E',
+    ink: '#3A190E',
+    muted: '#7A3C26',
+    dot: '#FF5E3A',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #FFF2E8 0%, #FFA070 32%, #FF5E3A 72%, #D42C1F 100%)',
+    shadow: 'rgba(255, 94, 58, 0.52)',
+    radius: '58% 42% 46% 54% / 52% 44% 56% 48%',
+    pillBg: '#2B140C',
+  },
+  {
+    id: 'ecommerce',
+    mode: 'E-commerce',
+    colorName: 'Mint Teal',
+    headline: 'Sell your best work.',
+    accentWord: 'Skip the clutter.',
+    subtitle: 'Showcase products, pricing, and instant WhatsApp orders on a silky-fast mobile page.',
+    bg: 'radial-gradient(circle at 80% 15%, #DDFFF1 0%, #B8F5DF 50%, #96EBD0 100%)',
+    blobA: 'rgba(16, 185, 129, 0.4)',
+    blobB: 'rgba(94, 234, 212, 0.48)',
+    splash: '#10B981',
+    ink: '#0B3329',
+    muted: '#246353',
+    dot: '#10B981',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #EDFFF8 0%, #5CE3B5 32%, #10B981 72%, #047857 100%)',
+    shadow: 'rgba(16, 185, 129, 0.48)',
+    radius: '44% 56% 62% 38% / 48% 58% 42% 52%',
+    pillBg: '#092A22',
+  },
+  {
+    id: 'saas',
+    mode: 'SaaS App',
+    colorName: 'Lavender Pop',
+    headline: 'Launch bold ideas.',
+    accentWord: 'In just minutes.',
+    subtitle: 'Turn your startup concept into a glossy landing page with live preview and instant SSL.',
+    bg: 'radial-gradient(circle at 22% 82%, #F3EBFF 0%, #E0CFFF 48%, #CEB6FF 100%)',
+    blobA: 'rgba(139, 92, 246, 0.4)',
+    blobB: 'rgba(216, 180, 254, 0.55)',
+    splash: '#8B5CF6',
+    ink: '#241145',
+    muted: '#54368A',
+    dot: '#8B5CF6',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #F8F3FF 0%, #B894FF 32%, #7C3AED 72%, #5B21B6 100%)',
+    shadow: 'rgba(124, 58, 237, 0.48)',
+    radius: '38% 62% 42% 58% / 58% 38% 62% 42%',
+    pillBg: '#1E0F38',
+  },
+  {
+    id: 'startup',
+    mode: 'Startup',
+    colorName: 'Sky Breeze',
+    headline: 'One crisp link.',
+    accentWord: 'Big first impression.',
+    subtitle: 'Grab yourname.aboutwebsite.in or connect your custom domain with zero server setup.',
+    bg: 'radial-gradient(circle at 75% 80%, #E2F4FF 0%, #BEE6FF 50%, #99D7FF 100%)',
+    blobA: 'rgba(14, 165, 233, 0.42)',
+    blobB: 'rgba(125, 211, 252, 0.5)',
+    splash: '#0EA5E9',
+    ink: '#0B2D4A',
+    muted: '#275B87',
+    dot: '#0EA5E9',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #F0FAFF 0%, #63C5FF 32%, #0284C7 72%, #075985 100%)',
+    shadow: 'rgba(2, 132, 199, 0.48)',
+    radius: '52% 48% 38% 62% / 44% 56% 44% 56%',
+    pillBg: '#0A233A',
+  },
+  {
+    id: 'agency',
+    mode: 'Agency',
+    colorName: 'Butter Glow',
+    headline: 'Crafted for makers.',
+    accentWord: 'Zero coding needed.',
+    subtitle: 'Freelancers, studios, and CAs customize colors, sections, and reviews live in seconds.',
+    bg: 'radial-gradient(circle at 30% 20%, #FFFBE0 0%, #FFF0AD 50%, #FFE375 100%)',
+    blobA: 'rgba(245, 158, 11, 0.36)',
+    blobB: 'rgba(253, 224, 71, 0.52)',
+    splash: '#F59E0B',
+    ink: '#3B2804',
+    muted: '#7A5612',
+    dot: '#F59E0B',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #FFFDF2 0%, #FFD644 32%, #F59E0B 72%, #B45309 100%)',
+    shadow: 'rgba(217, 119, 6, 0.46)',
+    radius: '46% 54% 52% 48% / 62% 40% 60% 38%',
+    pillBg: '#2B1D03',
+  },
+  {
+    id: 'booking',
+    mode: 'Booking',
+    colorName: 'Bubblegum Pop',
+    headline: 'Turn clicks into calls.',
+    accentWord: 'Right from your page.',
+    subtitle: 'Doctors, clinics, and salons share timings, services, and instant booking links effortlessly.',
+    bg: 'radial-gradient(circle at 70% 22%, #FFE7F3 0%, #FFC7E2 50%, #FFA8D2 100%)',
+    blobA: 'rgba(236, 72, 153, 0.4)',
+    blobB: 'rgba(249, 168, 212, 0.52)',
+    splash: '#EC4899',
+    ink: '#420E28',
+    muted: '#852957',
+    dot: '#EC4899',
+    jellyGrad: 'radial-gradient(circle at 30% 25%, #FFF2F8 0%, #FF8BC2 32%, #EC4899 72%, #BE185D 100%)',
+    shadow: 'rgba(219, 39, 119, 0.48)',
+    radius: '62% 38% 58% 42% / 46% 54% 46% 54%',
+    pillBg: '#330A1F',
+  },
+];
+
+const MILESTONES = [
+  {
+    tag: 'Minute 1',
+    title: 'Claim Your Subdomain',
+    desc: 'Pick your business name and lock in yourname.aboutwebsite.in instantly.',
+    icon: Globe2,
+    grad: 'radial-gradient(circle at 30% 25%, #FFE7D8, #FF7D4E 55%, #D92D20)',
+    radius: '58% 42% 48% 52% / 48% 58% 42% 52%',
+  },
+  {
+    tag: 'Minute 5',
+    title: 'Style With Live Preview',
+    desc: 'Pick colors, drag sections, upload photos, and write your story in English or Hinglish.',
+    icon: Palette,
+    grad: 'radial-gradient(circle at 30% 25%, #EDFFF8, #34D399 55%, #047857)',
+    radius: '38% 34% 38% 32% / 32% 38% 32% 38%',
+  },
+  {
+    tag: 'Go Live',
+    title: 'Publish + Auto SSL',
+    desc: 'One click takes your page live on fast cloud hosting with built-in HTTPS security.',
+    icon: Rocket,
+    grad: 'radial-gradient(circle at 30% 25%, #F8F3FF, #A78BFA 55%, #5B21B6)',
+    radius: '54% 46% 62% 38% / 46% 56% 44% 54%',
+  },
+  {
+    tag: 'Grow Big',
+    title: 'Connect Custom Domain',
+    desc: 'Ready to level up? Link your own .com or .in domain and manage everything from one hub.',
+    icon: LayoutDashboard,
+    grad: 'radial-gradient(circle at 30% 25%, #EFF9FF, #38BDF8 55%, #075985)',
+    radius: '46% 54% 42% 58% / 58% 42% 58% 42%',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Do I need coding or design skills?',
+    a: 'Not at all! AboutWebsite gives you ready-made sections and themes. Just fill in your details, drag sections into the order you like, and hit Publish.',
+  },
+  {
+    q: 'Can I use my own custom domain?',
+    a: 'Yes! You start with a free yourname.aboutwebsite.in link and can connect your own .com or .in domain anytime from your dashboard with live DNS checks.',
+  },
+  {
+    q: 'Can I edit my site after publishing?',
+    a: 'Anytime you want. Update prices, photos, offers, or contact links from the live editor and your site refreshes immediately.',
+  },
+  {
+    q: 'Does it look good on mobile phones?',
+    a: 'Every AboutWebsite page is mobile-first, lightweight, and loads fast — perfect for Instagram bios, WhatsApp shares, resumes, and visiting cards.',
+  },
+  {
+    q: 'How much does it cost to publish?',
+    a: 'Building and previewing is free. Publishing plans start from ₹199/month via Razorpay with instant SSL included and bigger savings on 3, 6, 12, or 24-month plans.',
+  },
+];
+
+const LIVE_DEMOS = [
+  {
+    name: 'Nova Studio',
+    tag: 'Creative Agency',
+    subdomain: 'demo.aboutwebsite.in',
+    url: 'https://demo.aboutwebsite.in',
+    desc: 'Bold branding studio site with services, showcase portfolio, and WhatsApp lead capture.',
+    icon: Briefcase,
+    grad: 'radial-gradient(circle at 30% 25%, #FFE7D8, #FF7D4E 55%, #D92D20)',
+    radius: '58% 42% 46% 54% / 52% 44% 56% 48%',
+    pillColor: '#FF5E3A',
+  },
+  {
+    name: 'SmileCraft Dental',
+    tag: 'Dental Clinic',
+    subdomain: 'demo1.aboutwebsite.in',
+    url: 'https://demo1.aboutwebsite.in',
+    desc: 'Clean patient-friendly clinic page with treatments, doctor profile, timings & easy booking.',
+    icon: Stethoscope,
+    grad: 'radial-gradient(circle at 30% 25%, #EDFFF8, #34D399 55%, #047857)',
+    radius: '38% 34% 40% 32% / 32% 40% 32% 38%',
+    pillColor: '#10B981',
+  },
+  {
+    name: 'Apex Fitness Club',
+    tag: 'Gym & Coaching',
+    subdomain: 'demo2.aboutwebsite.in',
+    url: 'https://demo2.aboutwebsite.in',
+    desc: 'High-energy fitness club landing page with programs, membership pricing, and reviews.',
+    icon: Dumbbell,
+    grad: 'radial-gradient(circle at 30% 25%, #F8F3FF, #A78BFA 55%, #5B21B6)',
+    radius: '52% 48% 60% 40% / 44% 56% 44% 56%',
+    pillColor: '#7C3AED',
+  },
+];
+
+const FEATURED_PLAN_KEYS = ['1month', '12month', '6month'];
+
+const AUTO_INTERVAL_MS = 4000;
 
 export default function LandingPage() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
-  const handleGetStarted = () => {
-    if (isAuthenticated) {
-      router.push('/dashboard');
-    } else {
-      router.push('/auth');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [swapTick, setSwapTick] = useState(0); // forces splash + progress bar reset
+  const [splashKey, setSplashKey] = useState(0);
+  const [splashColor, setSplashColor] = useState(THEMES[0].splash);
+  const [showSplash, setShowSplash] = useState(false);
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isPoked, setIsPoked] = useState(false);
+  const [droplets, setDroplets] = useState([]);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDraggingJelly, setIsDraggingJelly] = useState(false);
+  const [eyeOffset, setEyeOffset] = useState({ x: 0, y: 0 });
+  const [isSplit, setIsSplit] = useState(false);
+  const [openFaq, setOpenFaq] = useState(0);
+
+  const jellyDragStartRef = useRef(null);
+  const heroSwipeStartRef = useRef(null);
+  const pokeTimerRef = useRef(null);
+  const dropletIdRef = useRef(0);
+
+  const theme = THEMES[activeIdx];
+
+  // Restore saved pastel vibe so /, /auth, /dashboard stay synced
+  useEffect(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('jc_theme_idx') || '0', 10);
+      if (!Number.isNaN(saved) && saved >= 0 && saved < THEMES.length) {
+        setActiveIdx(saved);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const triggerThemeChange = useCallback((nextIdx) => {
+    const safeIdx = ((nextIdx % THEMES.length) + THEMES.length) % THEMES.length;
+    setSplashColor(THEMES[safeIdx].splash);
+    setSplashKey((k) => k + 1);
+    setShowSplash(true);
+    setActiveIdx(safeIdx);
+    setSwapTick((t) => t + 1);
+    try {
+      localStorage.setItem('jc_theme_idx', String(safeIdx));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleSwapNext = useCallback(() => {
+    triggerThemeChange(activeIdx + 1);
+  }, [activeIdx, triggerThemeChange]);
+
+  const handleSwapPrev = useCallback(() => {
+    triggerThemeChange(activeIdx - 1);
+  }, [activeIdx, triggerThemeChange]);
+
+  // Automatic 4-second theme cycling
+  useEffect(() => {
+    if (!autoPlay) return;
+    const id = setTimeout(() => {
+      triggerThemeChange(activeIdx + 1);
+    }, AUTO_INTERVAL_MS);
+    return () => clearTimeout(id);
+  }, [autoPlay, activeIdx, swapTick, triggerThemeChange]);
+
+  // Hide splash overlay after animation finishes
+  useEffect(() => {
+    if (!showSplash) return;
+    const id = setTimeout(() => setShowSplash(false), 900);
+    return () => clearTimeout(id);
+  }, [showSplash, splashKey]);
+
+  // Track subtle eye gaze across desktop pointer movement
+  useEffect(() => {
+    const onMove = (e) => {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight * 0.44;
+      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.4)));
+      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.4)));
+      setEyeOffset({ x: dx * 9, y: dy * 6 });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
+  // Spawn glossy droplet burst on poke/release
+  const emitDroplets = useCallback((count = 10) => {
+    const batch = Array.from({ length: count }, (_, i) => {
+      dropletIdRef.current += 1;
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 110 + Math.random() * 95;
+      return {
+        id: dropletIdRef.current,
+        dx: `${Math.round(Math.cos(angle) * dist)}px`,
+        dy: `${Math.round(Math.sin(angle) * dist - 18)}px`,
+        size: `${Math.round(10 + Math.random() * 14)}px`,
+      };
+    });
+    setDroplets((prev) => [...prev.slice(-12), ...batch]);
+    setTimeout(() => {
+      const ids = new Set(batch.map((d) => d.id));
+      setDroplets((prev) => prev.filter((d) => !ids.has(d.id)));
+    }, 780);
+  }, []);
+
+  const triggerPoke = useCallback(() => {
+    setIsPoked(false);
+    requestAnimationFrame(() => {
+      setIsPoked(true);
+    });
+    emitDroplets(10);
+    if (pokeTimerRef.current) clearTimeout(pokeTimerRef.current);
+    pokeTimerRef.current = setTimeout(() => setIsPoked(false), 700);
+  }, [emitDroplets]);
+
+  // Pull-to-Stretch handlers on the 3D Jelly Mascot
+  const onJellyPointerDown = (e) => {
+    e.stopPropagation();
+    jellyDragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
+    setIsDraggingJelly(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const onJellyPointerMove = (e) => {
+    if (!jellyDragStartRef.current) return;
+    const rawX = e.clientX - jellyDragStartRef.current.x;
+    const rawY = e.clientY - jellyDragStartRef.current.y;
+    if (Math.hypot(rawX, rawY) > 6) {
+      jellyDragStartRef.current.moved = true;
+    }
+    // Elastic rubber damping
+    const damp = (v) => Math.sign(v) * Math.min(Math.abs(v) * 0.52, 92);
+    setDragOffset({ x: damp(rawX), y: damp(rawY) });
+  };
+
+  const onJellyPointerUp = (e) => {
+    if (!jellyDragStartRef.current) return;
+    const dist = Math.hypot(dragOffset.x, dragOffset.y);
+    const wasTap = !jellyDragStartRef.current.moved || dist < 10;
+    jellyDragStartRef.current = null;
+    setIsDraggingJelly(false);
+    setDragOffset({ x: 0, y: 0 });
+    if (wasTap) {
+      triggerPoke();
+    } else if (dist > 34) {
+      triggerPoke();
+    }
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  // Swipe Navigation on the hero stage
+  const onHeroPointerDown = (e) => {
+    if (e.target.closest('button, a, .jc-mascot-shell')) return;
+    heroSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const onHeroPointerUp = (e) => {
+    if (!heroSwipeStartRef.current) return;
+    const dx = e.clientX - heroSwipeStartRef.current.x;
+    const dy = e.clientY - heroSwipeStartRef.current.y;
+    heroSwipeStartRef.current = null;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      if (dx < 0) handleSwapNext();
+      else handleSwapPrev();
     }
   };
 
+  // Compute elastic stretch transform from pull offset
+  const dragDist = Math.hypot(dragOffset.x, dragOffset.y);
+  const stretchRatio = Math.min(dragDist / 160, 0.36);
+  const dragAngle = dragDist > 4 ? Math.atan2(dragOffset.y, dragOffset.x) * (180 / Math.PI) : 0;
+  const jellyInteractiveTransform = isDraggingJelly
+    ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${dragAngle * 0.25}deg) scale(${1 + stretchRatio}, ${1 - stretchRatio * 0.55})`
+    : 'translate3d(0, 0, 0) scale(1, 1)';
+
+  const handleGetStarted = () => {
+    router.push(isAuthenticated ? '/dashboard' : '/auth');
+  };
+
+  const themeVars = {
+    '--jc-bg': theme.bg,
+    '--jc-ink': theme.ink,
+    '--jc-muted': theme.muted,
+    '--jc-jelly-grad': theme.jellyGrad,
+    '--jc-shadow': theme.shadow,
+    '--jc-jelly-radius': theme.radius,
+    '--jc-pill-bg': theme.pillBg,
+  };
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-gray-100/20 px-6 py-2 backdrop-blur-md bg-white/80">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Image 
-              src="/logo.PNG" 
-              alt="AboutWebsite Logo" 
-              width={32}
-              height={32}
-              className="w-32 h-14 object-contain"
-              unoptimized={true}
-            />
-          </div>
-          
-          {/* Desktop Menu */}
-          <div className="hidden md:flex items-center space-x-8">
-            <a href="#how-it-works" className="text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 relative group" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-              How It Works
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-sky-600 transition-all duration-200 group-hover:w-full"></span>
-            </a>
-            <a href="#for-whom" className="text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 relative group" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-              For Whom
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-sky-600 transition-all duration-200 group-hover:w-full"></span>
-            </a>
-           
-            <a href="#our-promise" className="text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 relative group" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-              Our Promise
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-sky-600 transition-all duration-200 group-hover:w-full"></span>
-            </a>
-          </div>
-          
-          {/* Mobile Menu Button */}
-          <div className="md:hidden">
-            <button 
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-gray-600 hover:text-gray-900 transition-colors"
+    <div className="jc-root min-h-screen" style={themeVars}>
+      {/* Expanding Liquid Transition Splash Wave */}
+      {showSplash && (
+        <div
+          key={splashKey}
+          className="jc-splash-wave"
+          style={{ background: splashColor }}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Soft Ambient Pastel Backdrop Blobs */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+        <div
+          className="jc-ambient-blob w-[420px] h-[380px] -top-24 -left-20"
+          style={{ background: theme.blobA }}
+        />
+        <div
+          className="jc-ambient-blob w-[460px] h-[400px] top-1/3 -right-28"
+          style={{ background: theme.blobB, animationDelay: '-6s' }}
+        />
+        <div
+          className="jc-ambient-blob w-[380px] h-[340px] bottom-10 left-1/4"
+          style={{ background: theme.blobA, animationDelay: '-11s' }}
+        />
+      </div>
+
+      {/* Minimal Floating Pill Navbar */}
+      <header className="fixed top-4 left-0 right-0 z-40 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <nav className="jc-nav-pill rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+            <Link href="/" className="flex items-center flex-shrink-0">
+              <Image
+                src="/logo.PNG"
+                alt="AboutWebsite Logo"
+                width={120}
+                height={42}
+                className="w-24 sm:w-28 h-10 object-contain"
+                unoptimized={true}
+              />
+            </Link>
+
+            <div className="hidden md:flex items-center gap-7 text-sm font-semibold" style={{ color: theme.muted }}>
+              <a href="#growth" className="hover:opacity-70 transition-opacity">Growth</a>
+              <a href="#demos" className="hover:opacity-70 transition-opacity">Demos</a>
+              <a href="#pricing" className="hover:opacity-70 transition-opacity">Pricing</a>
+              <a href="#faq" className="hover:opacity-70 transition-opacity">FAQ</a>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <a
+                href="https://demo.aboutwebsite.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex jc-btn-soft px-4 py-2 text-sm"
+              >
+                Live Demo
+              </a>
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="hidden md:inline-flex jc-btn-primary px-5 py-2 text-sm"
+              >
+                <span>{isAuthenticated ? 'Dashboard' : 'Get Started'}</span>
+                <ArrowRight className="w-4 h-4 relative z-10" />
+              </button>
+
+              <div className="md:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  aria-label="Toggle menu"
+                  className="jc-btn-soft w-10 h-10 p-0"
+                >
+                  {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          {mobileMenuOpen && (
+            <div className="md:hidden mt-3 jc-soft-pill-card p-5 space-y-2">
+              {[
+                { label: 'Growth Timeline', href: '#growth' },
+                { label: 'Live Demos', href: '#demos' },
+                { label: 'Pricing', href: '#pricing' },
+                { label: 'Splitting Jelly', href: '#split-jelly' },
+                { label: 'FAQ', href: '#faq' },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-4 py-2.5 rounded-2xl font-semibold hover:bg-white/40 transition-colors"
+                  style={{ color: theme.ink }}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <div className="pt-2 flex flex-col gap-2.5">
+                <a
+                  href="https://demo.aboutwebsite.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="jc-btn-soft w-full py-3 text-sm"
+                >
+                  Live Demo
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleGetStarted();
+                  }}
+                  className="jc-btn-primary w-full py-3 text-sm"
+                >
+                  {isAuthenticated ? 'Go to Dashboard' : 'Start Building Free'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="relative z-10">
+        {/* ================================================================
+            1. Interactive 3D Jelly Hero Stage
+            ================================================================ */}
+        <section
+          className="relative min-h-[100svh] flex flex-col items-center justify-center px-4 sm:px-6 pt-24 pb-32 touch-pan-y select-none"
+          onPointerDown={onHeroPointerDown}
+          onPointerUp={onHeroPointerUp}
+        >
+          {/* Side Swipe Arrows (desktop) */}
+          <button
+            type="button"
+            onClick={handleSwapPrev}
+            aria-label="Previous theme"
+            className="hidden lg:inline-flex jc-btn-soft w-12 h-12 p-0 absolute left-8 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleSwapNext}
+            aria-label="Next theme"
+            className="hidden lg:inline-flex jc-btn-soft w-12 h-12 p-0 absolute right-8 top-1/2 -translate-y-1/2 z-20"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+
+          <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
+            {/* Eyebrow Mode Pill */}
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border-2 border-white/80 text-xs sm:text-sm font-bold shadow-sm mb-5"
+              style={{ color: theme.ink }}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {mobileMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
-          </div>
-          
-          {/* Desktop CTA Button */}
-          <div className="hidden md:flex items-center space-x-4">
-            {isAuthenticated ? (
-              <>
-                <button onClick={() => router.push('/dashboard')} className="bg-gradient-to-r from-sky-500 to-sky-600 text-white px-6 py-3 rounded-xl hover:from-sky-600 hover:to-sky-700 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-                  Go to Dashboard
-                </button>
-              </>
-            ) : (
-              <>
-                <button onClick={handleGetStarted} className="bg-gradient-to-r from-sky-500 to-sky-600 text-white px-6 py-3 rounded-xl hover:from-sky-600 hover:to-sky-700 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-                  Get Started Free
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-        
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-gray-200 shadow-lg">
-            <div className="px-6 py-4 space-y-4">
-              <a 
-                href="#how-it-works" 
-                className="block text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                How It Works
-              </a>
-              <a 
-                href="#for-whom" 
-                className="block text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                For Whom
-              </a>
-              <a 
-                href="#dashboard-control" 
-                className="block text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Dashboard
-              </a>
-              <a 
-                href="#our-promise" 
-                className="block text-gray-600 hover:text-sky-600 font-medium transition-colors duration-200 py-2"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Our Promise
-              </a>
-              <div className="pt-4 border-t border-gray-200">
-                {isAuthenticated ? (
-                  <button 
-                    onClick={() => {
-                      router.push('/dashboard');
-                      setMobileMenuOpen(false);
-                    }} 
-                    className="w-full bg-gradient-to-r from-sky-500 to-sky-600 text-white px-6 py-3 rounded-xl hover:from-sky-600 hover:to-sky-700 transition-all duration-200 font-semibold shadow-lg"
-                  >
-                    Go to Dashboard
-                  </button>
-                ) : (
-                  <button 
-                    onClick={() => {
-                      handleGetStarted();
-                      setMobileMenuOpen(false);
-                    }} 
-                    className="w-full bg-gradient-to-r from-sky-500 to-sky-600 text-white px-6 py-3 rounded-xl hover:from-sky-600 hover:to-sky-700 transition-all duration-200 font-semibold shadow-lg"
-                  >
-                    Get Started Free
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </nav>
-
-      {/* Hero Section */}
-      <section className="px-6 pt-32 pb-24 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-4xl mx-auto">
-            {/* Hero Content */}
-            <div>
-              <div className="inline-flex items-center px-4 py-2 bg-sky-100 text-sky-800 rounded-full text-sm font-medium mb-8 border border-sky-200">
-                🚀 India&apos;s Simplest AI Website Builder
-              </div>
-              <h1 className="text-6xl md:text-6xl font-bold mb-8 leading-tight tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-                Your story. Your website.
-                <span className="block text-sky-500">In minutes. Made simple.</span>
-              </h1>
-              <p className="text-2xl text-gray-600 max-w-2xl mb-10 leading-relaxed text-center mx-auto" style={{fontFamily: "cursive"}}>
-                If you&apos;re a Doctor/CA/Influencer/Student/Store owner or anyone, we believe you need one page - all about you. 
-                Own your aboutwebsite.in or connect your domain.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-6 mb-12 justify-center">
-                 <button onClick={handleGetStarted} className="bg-blue-600 text-white px-10 py-5 rounded-xl text-xl font-semibold hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-                   {isAuthenticated ? 'Go to Dashboard' : 'Start Building Free'}
-                 </button>
-                 <button className="flex items-center space-x-3 text-gray-600 hover:text-gray-900 group justify-center" style={{fontFamily: "'Inter', 'Segoe UI', sans-serif"}}>
-                   {/* <span className="w-14 h-14 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-gray-200 transition-all duration-200">
-                     <svg className="w-6 h-6 text-sky-600" fill="currentColor" viewBox="0 0 20 20">
-                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clipRule="evenodd" />
-                     </svg>
-                   </span> */}
-                   {/* <span className="text-lg font-medium">Watch Demo</span> */}
-                 </button>
-              </div>
-
-              {/* Social Proof */}
-              <div className="flex items-center space-x-6 justify-center">
-                {/* <div className="flex -space-x-2">
-                 
-                  <Image 
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop&crop=face&auto=format" 
-                    alt="User 2" 
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 rounded-full border-2 border-white object-cover"
-                  />
-              
-                  <Image 
-                    src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=40&h=40&fit=crop&crop=face&auto=format" 
-                    alt="User 4" 
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 rounded-full border-2 border-white object-cover"
-                  />
-                  <Image 
-                    src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=40&h=40&fit=crop&crop=face&auto=format" 
-                    alt="User 5" 
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 rounded-full border-2 border-white object-cover"
-                  />
-                </div> */}
-                <div className="text-gray-500">
-                  <span className="text-yellow-400">★★★★★</span>
-                  <span className="ml-2">847 makers building faster</span>
-                </div>
-              </div>
+              <span
+                className="w-2.5 h-2.5 rounded-full"
+                style={{ backgroundColor: theme.dot }}
+              />
+              <span>AboutWebsite · {theme.mode} Mode</span>
             </div>
 
-          </div>
-        </div>
-      </section>
+            {/* Chunky Fredoka Headline */}
+            <h1
+              className="jc-display text-4xl sm:text-6xl lg:text-[4.6rem] font-bold leading-[1.04] mb-4 transition-all duration-500"
+              style={{ color: theme.ink }}
+            >
+              {theme.headline}
+              <span className="block opacity-85 mt-1">{theme.accentWord}</span>
+            </h1>
 
-      {/* Our Promise Section */}
-      <section id="our-promise" className="px-6 py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-             <h2 className="text-5xl font-bold mb-6 tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-               Our Promise
-             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              We&apos;ve removed all the complexity from website building
+            <p
+              className="text-base sm:text-lg lg:text-xl font-medium max-w-xl mx-auto mb-7 leading-relaxed"
+              style={{ color: theme.muted }}
+            >
+              {theme.subtitle}
             </p>
+
+            {/* Interactive 3D Translucent Jelly Mascot */}
+            <div className="relative flex flex-col items-center mb-7">
+              <div
+                className="jc-mascot-shell"
+                onPointerDown={onJellyPointerDown}
+                onPointerMove={onJellyPointerMove}
+                onPointerUp={onJellyPointerUp}
+                onPointerCancel={onJellyPointerUp}
+                role="button"
+                tabIndex={0}
+                aria-label="Interactive 3D Jelly mascot — tap to poke or drag to stretch"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerPoke();
+                  }
+                }}
+                style={{
+                  transform: jellyInteractiveTransform,
+                  transition: isDraggingJelly
+                    ? 'none'
+                    : 'transform 0.62s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                }}
+              >
+                {/* Droplet Burst Particles */}
+                {droplets.map((drop) => (
+                  <span
+                    key={drop.id}
+                    className="jc-droplet"
+                    style={{
+                      '--jc-dx': drop.dx,
+                      '--jc-dy': drop.dy,
+                      '--jc-size': drop.size,
+                    }}
+                    aria-hidden="true"
+                  />
+                ))}
+
+                {/* Idle / Poke Layer */}
+                <div className={`w-full h-full ${isPoked ? 'jc-mascot-poke' : isDraggingJelly ? '' : 'jc-mascot-idle'}`}>
+                  <div className="jc-mascot-body">
+                    {/* Tiny glossy secondary bubble highlight */}
+                    <span
+                      className="absolute top-[28%] right-[17%] w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white/65 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="absolute top-[37%] right-[13%] w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white/50 pointer-events-none"
+                      aria-hidden="true"
+                    />
+
+                    {/* Cute Minimal Expression Tracking Pointer */}
+                    <div
+                      className="relative z-10 flex flex-col items-center gap-3 pointer-events-none"
+                      style={{
+                        transform: `translate3d(${eyeOffset.x + dragOffset.x * 0.14}px, ${eyeOffset.y + dragOffset.y * 0.14}px, 0)`,
+                        transition: isDraggingJelly ? 'none' : 'transform 0.18s ease-out',
+                      }}
+                    >
+                      <div className="flex items-center gap-9 sm:gap-12">
+                        <span className={`jc-eye ${isPoked || dragDist > 38 ? 'jc-eye-surprised' : ''}`} />
+                        <span className={`jc-eye ${isPoked || dragDist > 38 ? 'jc-eye-surprised' : ''}`} />
+                      </div>
+                      <div className="flex items-center gap-16 sm:gap-20">
+                        <span className="w-6 h-3 sm:w-7 sm:h-3.5 rounded-full bg-white/40 blur-[1px]" />
+                        <span className="w-6 h-3 sm:w-7 sm:h-3.5 rounded-full bg-white/40 blur-[1px]" />
+                      </div>
+                      {/* Subtle tiny smile */}
+                      <svg
+                        width="32"
+                        height="16"
+                        viewBox="0 0 32 16"
+                        fill="none"
+                        className="-mt-6"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d={isPoked || dragDist > 38 ? 'M8 10 Q16 2 24 10' : 'M6 4 Q16 14 26 4'}
+                          stroke="#1e1218"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ground Contact Shadow */}
+              <div
+                className="w-44 sm:w-56 h-7 rounded-full blur-xl opacity-30 -mt-3 transition-transform duration-300"
+                style={{
+                  backgroundColor: theme.ink,
+                  transform: `translateX(${dragOffset.x * 0.55}px) scale(${Math.max(0.55, 1 - dragOffset.y * -0.004)})`,
+                }}
+                aria-hidden="true"
+              />
+
+              {/* Subtle Interactive Hint */}
+              <div
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold mt-3 opacity-80"
+                style={{ color: theme.muted }}
+              >
+                <Hand className="w-4 h-4" />
+                <span>Poke, drag to stretch, or swipe to swap vibes</span>
+              </div>
+            </div>
+
+            {/* Hero Primary & Secondary Squishy Pill CTAs */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="jc-btn-primary px-8 py-4 text-base sm:text-lg w-full sm:w-auto"
+              >
+                <Rocket className="w-5 h-5 relative z-10" />
+                <span className="relative z-10">
+                  {isAuthenticated ? 'Open Dashboard' : 'Start Building Free'}
+                </span>
+              </button>
+              <a
+                href="https://demo.aboutwebsite.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jc-btn-soft px-7 py-4 text-base sm:text-lg w-full sm:w-auto"
+              >
+                <Eye className="w-5 h-5" />
+                <span>View Live Demo</span>
+              </a>
+            </div>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
-            <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+          {/* ================================================================
+              2. Floating Bottom Control Bar ("Swap" Pill)
+              ================================================================ */}
+          <div className="absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2rem)] max-w-md">
+            <div className="jc-swap-bar px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2.5">
+              {/* Mode indicator */}
+              <div className="flex items-center gap-2.5 min-w-0 pl-1">
+                <span
+                  className="w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-md ring-2 ring-white/30 transition-colors duration-500"
+                  style={{ backgroundColor: theme.dot }}
+                />
+                <div className="min-w-0">
+                  <div className="text-white text-xs sm:text-sm font-bold truncate leading-tight">
+                    {theme.mode}
+                  </div>
+                  <div className="text-white/60 text-[10px] sm:text-[11px] font-medium leading-tight">
+                    {activeIdx + 1} / {THEMES.length} · {theme.colorName}
+                  </div>
+                </div>
               </div>
-              <h3 className="text-xl font-bold mb-2">No Coding</h3>
-              <p className="text-gray-600">Zero technical knowledge required</p>
-            </div>
 
-            <div className="text-center">
-              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+              {/* Swap + Play/Pause Controls */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSwapNext}
+                  className="jc-display inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-950 bg-white hover:scale-105 active:scale-95 transition-transform shadow-md cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Swap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoPlay((p) => !p);
+                    setSwapTick((t) => t + 1);
+                  }}
+                  aria-label={autoPlay ? 'Pause auto swap' : 'Play auto swap'}
+                  title={autoPlay ? 'Pause auto swap' : 'Play auto swap'}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 active:scale-90 transition-all cursor-pointer"
+                >
+                  {autoPlay ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+                </button>
               </div>
-              <h3 className="text-xl font-bold mb-2">No Design Skills</h3>
-              <p className="text-gray-600">AI handles all the design work</p>
-            </div>
 
-            <div className="text-center">
-              <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+              {/* Live 4-second Progress Bar */}
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10">
+                {autoPlay && (
+                  <div
+                    key={swapTick}
+                    className="jc-progress-fill h-full"
+                    style={{ backgroundColor: theme.dot }}
+                  />
+                )}
               </div>
-              <h3 className="text-xl font-bold mb-2">No Server Handling</h3>
-              <p className="text-gray-600">We manage everything for you</p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold mb-2">No Complexity</h3>
-              <p className="text-gray-600">Simple and straightforward process</p>
             </div>
           </div>
+        </section>
 
-          <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-lg">
-            <div className="text-center mb-8">
-              <h3 className="text-3xl font-bold mb-4">Just Enter Details - AI Makes Your &quot;About Me&quot; Site</h3>
-              <p className="text-xl text-gray-600">Tell us about yourself, and our AI creates your perfect website</p>
+        {/* ================================================================
+            3. Timeline / Growth Section ("It grows with your business")
+            ================================================================ */}
+        <section id="growth" className="px-4 sm:px-6 py-24 sm:py-28">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-16">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border-2 border-white/80 text-xs font-bold uppercase tracking-wider mb-4"
+                style={{ color: theme.ink }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Simple Journey</span>
+              </div>
+              <h2
+                className="jc-display text-3xl sm:text-5xl font-bold mb-4"
+                style={{ color: theme.ink }}
+              >
+                It grows with your business
+              </h2>
+              <p
+                className="text-base sm:text-lg font-medium max-w-xl mx-auto"
+                style={{ color: theme.muted }}
+              >
+                Start tiny in one minute. Stretch, customize, and scale whenever you&apos;re ready.
+              </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-8">
-              <div className="text-center">
-                <div className="w-20 h-20 bg-gradient-to-br from-sky-100 to-sky-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-10 h-10 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                </div>
-                <h4 className="text-xl font-bold mb-2">AI-Powered Creation</h4>
-                <p className="text-gray-600">Our AI analyzes your details and creates a personalized website</p>
-              </div>
+            <div className="relative">
+              {/* Vertical / Center Curved Guide Line */}
+              <div
+                className="hidden md:block absolute top-6 bottom-6 left-1/2 -translate-x-1/2 w-1 rounded-full opacity-25"
+                style={{ backgroundColor: theme.ink }}
+                aria-hidden="true"
+              />
+              <div
+                className="md:hidden absolute top-6 bottom-6 left-9 w-1 rounded-full opacity-25"
+                style={{ backgroundColor: theme.ink }}
+                aria-hidden="true"
+              />
 
-              <div className="text-center">
-                <div className="w-20 h-20 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-10 h-10 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4h4a2 2 0 002-2V5z" />
-                  </svg>
-                </div>
-                <h4 className="text-xl font-bold mb-2">Design Themes</h4>
-                <p className="text-gray-600">Choose from beautiful pre-designed themes that match your style</p>
-              </div>
+              <div className="space-y-8 sm:space-y-10">
+                {MILESTONES.map((step, i) => {
+                  const Icon = step.icon;
+                  const isEven = i % 2 === 0;
+                  return (
+                    <div
+                      key={step.title}
+                      className={`relative flex items-center gap-5 md:gap-0 ${
+                        isEven ? 'md:flex-row' : 'md:flex-row-reverse'
+                      }`}
+                    >
+                      {/* Mobile & Center Jelly Node */}
+                      <div className="md:hidden flex-shrink-0 z-10">
+                        <div
+                          className="jc-orb-gloss w-18 h-16 text-white"
+                          style={{ background: step.grad, borderRadius: step.radius }}
+                        >
+                          <Icon className="w-7 h-7 relative z-10" />
+                        </div>
+                      </div>
 
-              <div className="text-center">
-                <div className="w-20 h-20 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                  </svg>
-                </div>
-                <h4 className="text-xl font-bold mb-2">Drag & Drop</h4>
-                <p className="text-gray-600">Add sections and customize everything with simple drag and drop</p>
+                      <div className={`flex-1 md:w-[44%] ${isEven ? 'md:pr-12 md:text-right' : 'md:pl-12 md:text-left'}`}>
+                        <div className="jc-soft-pill-card p-6 sm:p-7 inline-block w-full">
+                          <span
+                            className="inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-white/70 mb-3"
+                            style={{ color: theme.ink }}
+                          >
+                            {step.tag}
+                          </span>
+                          <h3
+                            className="jc-display text-xl sm:text-2xl font-bold mb-2"
+                            style={{ color: theme.ink }}
+                          >
+                            {step.title}
+                          </h3>
+                          <p
+                            className="text-sm sm:text-base font-medium leading-relaxed"
+                            style={{ color: theme.muted }}
+                          >
+                            {step.desc}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="hidden md:flex w-[12%] justify-center z-10">
+                        <div
+                          className="jc-orb-gloss w-18 h-16 text-white transition-transform duration-300 hover:scale-110 hover:rotate-6"
+                          style={{ background: step.grad, borderRadius: step.radius }}
+                        >
+                          <Icon className="w-7 h-7 relative z-10" />
+                        </div>
+                      </div>
+
+                      <div className="hidden md:block flex-1 md:w-[44%]" />
+                    </div>
+                  );
+                })}
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            4. Live Demo Showcase Section
+            ================================================================ */}
+        <section id="demos" className="px-4 sm:px-6 py-20 sm:py-24">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-14">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border-2 border-white/80 text-xs font-bold uppercase tracking-wider mb-4"
+                style={{ color: theme.ink }}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Real Live Sites</span>
+              </div>
+              <h2
+                className="jc-display text-3xl sm:text-5xl font-bold mb-4"
+                style={{ color: theme.ink }}
+              >
+                Built right here. Live right now.
+              </h2>
+              <p
+                className="text-base sm:text-lg font-medium max-w-xl mx-auto"
+                style={{ color: theme.muted }}
+              >
+                Tap any card to explore real single-page websites created on AboutWebsite.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6">
+              {LIVE_DEMOS.map((demo) => {
+                const Icon = demo.icon;
+                return (
+                  <a
+                    key={demo.subdomain}
+                    href={demo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="jc-soft-pill-card p-7 flex flex-col group"
+                  >
+                    <div className="flex items-center justify-between gap-3 mb-5">
+                      <div
+                        className="jc-orb-gloss w-16 h-15 text-white transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+                        style={{ background: demo.grad, borderRadius: demo.radius }}
+                      >
+                        <Icon className="w-7 h-7 relative z-10" />
+                      </div>
+                      <span
+                        className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/75"
+                        style={{ color: demo.pillColor }}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full animate-pulse"
+                          style={{ backgroundColor: demo.pillColor }}
+                        />
+                        {demo.tag}
+                      </span>
+                    </div>
+
+                    <h3
+                      className="jc-display text-2xl font-bold mb-2"
+                      style={{ color: theme.ink }}
+                    >
+                      {demo.name}
+                    </h3>
+                    <p
+                      className="text-sm font-medium leading-relaxed mb-5 flex-1"
+                      style={{ color: theme.muted }}
+                    >
+                      {demo.desc}
+                    </p>
+
+                    <div
+                      className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-full bg-white/70 text-xs sm:text-sm font-bold"
+                      style={{ color: theme.ink }}
+                    >
+                      <span className="truncate">{demo.subdomain}</span>
+                      <ExternalLink className="w-4 h-4 flex-shrink-0 ml-2 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            5. Simple Jelly Pricing Preview Section
+            ================================================================ */}
+        <section id="pricing" className="px-4 sm:px-6 py-20 sm:py-24">
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-14">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border-2 border-white/80 text-xs font-bold uppercase tracking-wider mb-4"
+                style={{ color: theme.ink }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Honest Pricing</span>
+              </div>
+              <h2
+                className="jc-display text-3xl sm:text-5xl font-bold mb-4"
+                style={{ color: theme.ink }}
+              >
+                Build free. Pay when you go live.
+              </h2>
+              <p
+                className="text-base sm:text-lg font-medium max-w-xl mx-auto"
+                style={{ color: theme.muted }}
+              >
+                Zero surprise bills. SSL, hosting, and live editing included in every publishing plan.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6 items-stretch">
+              {FEATURED_PLAN_KEYS.map((planKey) => {
+                const plan = SUBSCRIPTION_PLANS[planKey];
+                const isPopular = plan.popular;
+                return (
+                  <div
+                    key={planKey}
+                    className={`jc-soft-pill-card p-7 sm:p-8 flex flex-col relative ${
+                      isPopular ? 'md:-translate-y-3 ring-2 ring-white' : ''
+                    }`}
+                  >
+                    {isPopular && (
+                      <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                        <span
+                          className="jc-display inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold text-white shadow-lg"
+                          style={{ background: theme.pillBg }}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Best Value
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="mb-5 pt-1">
+                      <h3
+                        className="jc-display text-2xl font-bold"
+                        style={{ color: theme.ink }}
+                      >
+                        {plan.name}
+                      </h3>
+                      <p className="text-xs font-bold uppercase tracking-wider mt-1" style={{ color: theme.muted }}>
+                        {plan.days} Days Publishing
+                      </p>
+                    </div>
+
+                    <div className="flex items-baseline gap-2 mb-5">
+                      <span
+                        className="jc-display text-4xl sm:text-5xl font-bold"
+                        style={{ color: theme.ink }}
+                      >
+                        ₹{plan.price}
+                      </span>
+                      {plan.savings > 0 && (
+                        <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-900">
+                          Save ₹{plan.savings}
+                        </span>
+                      )}
+                    </div>
+
+                    <ul className="space-y-2.5 mb-8 flex-1">
+                      {plan.features.slice(0, 5).map((feat) => (
+                        <li
+                          key={feat}
+                          className="flex items-center gap-2.5 text-sm font-semibold"
+                          style={{ color: theme.muted }}
+                        >
+                          <span
+                            className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-white"
+                            style={{ background: theme.dot }}
+                          >
+                            <Check className="w-3 h-3" />
+                          </span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <button
+                      type="button"
+                      onClick={handleGetStarted}
+                      className={`${isPopular ? 'jc-btn-primary' : 'jc-btn-soft'} w-full py-3.5 text-sm sm:text-base`}
+                    >
+                      <span className="relative z-10">
+                        {isAuthenticated ? 'Choose in Dashboard' : 'Start Free Preview'}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="text-center mt-8">
-              <div className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-sky-500 to-sky-600 text-white rounded-xl font-semibold text-lg">
-                <span className="text-2xl mr-3">✨</span>
-                We Made It Easy and Simple
+              <div
+                className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 px-5 py-2.5 rounded-full bg-white/55 backdrop-blur-md border-2 border-white/80 text-xs sm:text-sm font-semibold"
+                style={{ color: theme.muted }}
+              >
+                <span>Also available in Dashboard:</span>
+                <span className="font-bold" style={{ color: theme.ink }}>
+                  3 Months (₹{SUBSCRIPTION_PLANS['3month'].price})
+                </span>
+                <span>·</span>
+                <span className="font-bold" style={{ color: theme.ink }}>
+                  2 Years (₹{SUBSCRIPTION_PLANS['24month'].price})
+                </span>
+                <span>·</span>
+                <span className="font-bold" style={{ color: theme.ink }}>
+                  Custom duration
+                </span>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* What Easy and Simple Means Section */}
-      <section className="px-6 py-24 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-             <h2 className="text-5xl font-bold mb-6 tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-               What &quot;Easy and Simple&quot; Means
-             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              We&apos;ve eliminated all the technical headaches so you can focus on what matters - your story
+        {/* ================================================================
+            6. Splitting Jelly Interaction Section
+            ================================================================ */}
+        <section id="split-jelly" className="px-4 sm:px-6 py-20 sm:py-24">
+          <div className="max-w-4xl mx-auto text-center">
+            <div
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/60 backdrop-blur-md border-2 border-white/80 text-xs font-bold uppercase tracking-wider mb-4"
+              style={{ color: theme.ink }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>One Simple Hub</span>
+            </div>
+            <h2
+              className="jc-display text-3xl sm:text-5xl font-bold mb-4"
+              style={{ color: theme.ink }}
+            >
+              Everything inside one jelly
+            </h2>
+            <p
+              className="text-base sm:text-lg font-medium max-w-lg mx-auto mb-6"
+              style={{ color: theme.muted }}
+            >
+              Hover or tap the glossy jelly egg to pop it open into the 3 pillars that power your site.
             </p>
-          </div>
 
-          <div className="grid lg:grid-cols-2 gap-16 items-center mb-16">
-            {/* Left Side - Technical Problems Solved */}
-            <div>
-              <h3 className="text-3xl font-bold mb-8 text-gray-900">
-                No More Technical Headaches
-              </h3>
-              <div className="space-y-6">
-                <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold mb-2">No Frontend/Backend Giggling</h4>
-                    <p className="text-gray-600">No more wrestling with complex code, databases, or technical architecture</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold mb-2">No Server Cost Worries</h4>
-                    <p className="text-gray-600">We handle all hosting, maintenance, and scaling - no surprise bills</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold mb-2">No Security Issues</h4>
-                    <p className="text-gray-600">We take care of all security updates, SSL certificates, and protection</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold mb-2">Just Drag and Drop</h4>
-                    <p className="text-gray-600">Simple, intuitive interface that anyone can use</p>
-                  </div>
-                </div>
+            <div
+              className="jc-split-stage mx-auto max-w-xl"
+              onMouseEnter={() => setIsSplit(true)}
+              onMouseLeave={() => setIsSplit(false)}
+              onClick={() => setIsSplit((s) => !s)}
+              role="button"
+              tabIndex={0}
+              aria-label="Tap or hover to split the jelly into 3 features"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsSplit((s) => !s);
+                }
+              }}
+            >
+              {/* Whole Glossy Jelly Egg */}
+              <div
+                className={`jc-orb-gloss jc-egg-whole flex flex-col items-center justify-center text-white ${
+                  isSplit ? 'jc-egg-split' : ''
+                }`}
+                style={{ background: theme.jellyGrad }}
+              >
+                <Sparkles className="w-10 h-10 relative z-10 mb-2" />
+                <span className="jc-display text-lg font-bold relative z-10">Tap Me!</span>
               </div>
+
+              {/* 3 Split Bouncy Jellies */}
+              {[
+                {
+                  label: 'Subdomain',
+                  sub: 'Free URL',
+                  icon: Globe2,
+                  grad: 'radial-gradient(circle at 30% 25%, #FFE7D8, #FF7D4E 55%, #D92D20)',
+                  radius: '58% 42% 46% 54% / 52% 44% 56% 48%',
+                  tx: 'calc(var(--jc-split-spread) * -1)',
+                  ty: '16px',
+                  delay: '0s',
+                },
+                {
+                  label: 'Live Editor',
+                  sub: 'Drag & Drop',
+                  icon: Palette,
+                  grad: 'radial-gradient(circle at 30% 25%, #EDFFF8, #34D399 55%, #047857)',
+                  radius: '38% 34% 40% 32% / 32% 40% 32% 38%',
+                  tx: '0px',
+                  ty: '-46px',
+                  delay: '0.25s',
+                },
+                {
+                  label: 'Your Domain',
+                  sub: 'Auto SSL',
+                  icon: Rocket,
+                  grad: 'radial-gradient(circle at 30% 25%, #F8F3FF, #A78BFA 55%, #5B21B6)',
+                  radius: '52% 48% 60% 40% / 44% 56% 44% 56%',
+                  tx: 'var(--jc-split-spread)',
+                  ty: '16px',
+                  delay: '0.5s',
+                },
+              ].map((mini) => {
+                const Icon = mini.icon;
+                return (
+                  <div
+                    key={mini.label}
+                    className="jc-split-mini"
+                    style={{
+                      transform: isSplit
+                        ? `translate(${mini.tx}, ${mini.ty}) scale(1)`
+                        : 'translate(0%, 0px) scale(0.2)',
+                      opacity: isSplit ? 1 : 0,
+                      pointerEvents: isSplit ? 'auto' : 'none',
+                    }}
+                  >
+                    <div
+                      className="jc-split-mini-inner jc-orb-gloss flex flex-col items-center justify-center text-white p-2"
+                      style={{
+                        background: mini.grad,
+                        borderRadius: mini.radius,
+                        animationDelay: mini.delay,
+                      }}
+                    >
+                      <Icon className="w-6 h-6 sm:w-7 sm:h-7 relative z-10 mb-1" />
+                      <span className="jc-display text-xs sm:text-sm font-bold leading-tight relative z-10">
+                        {mini.label}
+                      </span>
+                      <span className="text-[10px] sm:text-xs text-white/85 font-semibold relative z-10">
+                        {mini.sub}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Right Side - Benefits */}
-            <div className="bg-gray-50 p-8 rounded-2xl">
-              <h3 className="text-3xl font-bold mb-8 text-gray-900">
-                What You Get Instead
-              </h3>
-              <div className="space-y-6">
-                <div className="bg-white p-6 rounded-xl border border-gray-200">
-                  <h4 className="text-xl font-bold mb-3 text-sky-600">One Page = All You Need</h4>
-                  <p className="text-gray-600">&quot;A clean personal page instead of a messy blog or LinkedIn clutter.&quot;</p>
-                </div>
-
-                <div className="bg-white p-6 rounded-xl border border-gray-200">
-                  <h4 className="text-xl font-bold mb-3 text-blue-600">Works in Hinglish, Hindi & English</h4>
-                  <p className="text-gray-600">&quot;Your website, your language.&quot;</p>
-                </div>
-
-                <div className="bg-white p-6 rounded-xl border border-gray-200">
-                  <h4 className="text-xl font-bold mb-3 text-green-600">Mobile First</h4>
-                  <p className="text-gray-600">&quot;Your About page looks perfect on every phone.&quot;</p>
-                </div>
-
-                <div className="bg-white p-6 rounded-xl border border-gray-200">
-                  <h4 className="text-xl font-bold mb-3 text-orange-600">Instant Shareable Link</h4>
-                  <p className="text-gray-600">&quot;Perfect for resumes, Instagram bio, WhatsApp, or business card.&quot;</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom CTA */}
-          <div className="text-center">
-            <button onClick={handleGetStarted} className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-sky-500 to-sky-600 text-white rounded-xl font-semibold text-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200">
-              <span className="text-2xl mr-3">🚀</span>
-              Start Building Your Simple Website Today
+            <button
+              type="button"
+              onClick={() => setIsSplit((s) => !s)}
+              className="jc-btn-soft px-6 py-2.5 text-sm mt-2"
+            >
+              {isSplit ? 'Merge Back Together' : 'Split the Jelly'}
             </button>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* For Whom Section */}
-      <section id="for-whom" className="px-6 py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-             <h2 className="text-5xl font-bold mb-6 tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-               For Whom
-             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              Perfect for every professional who wants to make a great first impression online
+        {/* ================================================================
+            5. Rounded Pill FAQ Accordion
+            ================================================================ */}
+        <section id="faq" className="px-4 sm:px-6 py-20 sm:py-24">
+          <div className="max-w-3xl mx-auto">
+            <div className="text-center mb-12">
+              <h2
+                className="jc-display text-3xl sm:text-5xl font-bold mb-3"
+                style={{ color: theme.ink }}
+              >
+                Quick questions
+              </h2>
+              <p className="text-base sm:text-lg font-medium" style={{ color: theme.muted }}>
+                Short, sweet, zero-jargon answers.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="jc-faq-pill overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-6 sm:px-7 py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                    >
+                      <span
+                        className="jc-display text-lg sm:text-xl font-semibold"
+                        style={{ color: theme.ink }}
+                      >
+                        {item.q}
+                      </span>
+                      <span
+                        className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-white/75 transition-transform duration-300"
+                        style={{
+                          color: theme.ink,
+                          transform: isOpen ? 'rotate(180deg) scale(1.08)' : 'rotate(0deg)',
+                        }}
+                      >
+                        <ChevronDown className="w-5 h-5" />
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="jc-faq-answer px-6 sm:px-7 pb-6 pt-0">
+                        <p
+                          className="text-sm sm:text-base font-medium leading-relaxed"
+                          style={{ color: theme.muted }}
+                        >
+                          {item.a}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* ================================================================
+            6. Bold Playful Footer CTA
+            ================================================================ */}
+        <section className="px-4 sm:px-6 pt-12 pb-16">
+          <div className="max-w-4xl mx-auto jc-soft-pill-card px-6 sm:px-12 py-14 sm:py-16 text-center relative overflow-hidden">
+            <div
+              className="jc-orb-gloss w-20 h-18 mx-auto mb-6 text-white"
+              style={{
+                background: theme.jellyGrad,
+                borderRadius: theme.radius,
+              }}
+            >
+              <Rocket className="w-9 h-9 relative z-10" />
+            </div>
+
+            <h2
+              className="jc-display text-3xl sm:text-5xl lg:text-6xl font-bold leading-[1.06] mb-4"
+              style={{ color: theme.ink }}
+            >
+              Ready to pop your site live?
+            </h2>
+            <p
+              className="text-base sm:text-lg font-medium max-w-lg mx-auto mb-9"
+              style={{ color: theme.muted }}
+            >
+              Create your free AboutWebsite page today — customize live, share everywhere, zero headaches.
             </p>
-          </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* Students */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-blue-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-blue-600">Students</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Get internships faster. Share your projects and resume with one simple link.&quot;
-              </p>
-            </div>
-
-            {/* Doctors */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-green-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-green-600">Doctors</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Build trust online. Share your credentials, specializations, and clinic details.&quot;
-              </p>
-            </div>
-
-            {/* Influencers */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-purple-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-sky-100 to-sky-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 4V2a1 1 0 011-1h8a1 1 0 011 1v2m-9 0h10m-10 0a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V6a2 2 0 00-2-2M9 12l2 2 4-4" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-sky-600">Influencers</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Look professional. Share your collabs, stats, and media kit in one link.&quot;
-              </p>
-            </div>
-
-            {/* Professionals */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-orange-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2-2v2m8 0V6a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2V6" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-orange-600">Professionals</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Showcase your portfolio and services. Impress clients in seconds.&quot;
-              </p>
-            </div>
-
-            {/* Businesses */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-red-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-red-600">Businesses</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Display products and services. Convert your leads directly.&quot;
-              </p>
-            </div>
-
-            {/* CAs */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 hover:border-indigo-300 transition-all duration-200 group shadow-lg hover:shadow-xl">
-              <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-8 h-8 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-indigo-600">CAs</h3>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                &quot;Build credibility. Share your expertise, services, and client testimonials professionally.&quot;
-              </p>
-            </div>
-          </div>
-
-          {/* Bottom CTA */}
-          <div className="text-center mt-16">
-            <button onClick={handleGetStarted} className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-sky-500 to-sky-600 text-white rounded-xl font-semibold text-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-200">
-              <span className="text-2xl mr-3">✨</span>
-              Build My Website Now
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* AI-Powered Process Section */}
-      <section id="how-it-works" className="px-6 py-24 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-             <h2 className="text-5xl font-bold mb-6 tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-               How It Works
-             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              Three simple steps to create your perfect &quot;About Me&quot; website
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 mb-16">
-            {/* Step 1: Generate Bio with AI */}
-            <div className="text-center group">
-              <div className="relative mb-8">
-                <div className="w-24 h-24 bg-gradient-to-br from-sky-100 to-sky-200 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-200">
-                  <svg className="w-12 h-12 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                </div>
-                <div className="absolute -top-2 -right-2 w-8 h-8 bg-purple-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
-                  1
-                </div>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-sky-600">Generate My Bio with AI</h3>
-              <p className="text-gray-600 text-lg leading-relaxed mb-6">
-                Tell us about yourself in simple words. Our AI analyzes your details and creates a professional bio that represents you perfectly.
-              </p>
-              <div className="bg-purple-50 p-4 rounded-xl border border-sky-200">
-                <p className="text-sm text-purple-700 font-medium">
-                  &quot;I&apos;m a doctor from Mumbai, specializing in cardiology with 10 years of experience...&quot;
-                </p>
-              </div>
-            </div>
-
-            {/* Step 2: Pick a Template */}
-            <div className="text-center group">
-              <div className="relative mb-8">
-                <div className="w-24 h-24 bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-200">
-                  <svg className="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4h4a2 2 0 002-2V5z" />
-                  </svg>
-                </div>
-                <div className="absolute -top-2 -right-2 w-8 h-8 bg-blue-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
-                  2
-                </div>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-blue-600">Pick a Template</h3>
-              <p className="text-gray-600 text-lg leading-relaxed mb-6">
-                Choose from our collection of beautiful, professional templates designed specifically for different professions and styles.
-              </p>
-              <div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="h-8 bg-blue-200 rounded"></div>
-                  <div className="h-8 bg-blue-300 rounded"></div>
-                  <div className="h-8 bg-blue-200 rounded"></div>
-                </div>
-                <p className="text-xs text-blue-600 mt-2">Professional Templates</p>
-              </div>
-            </div>
-
-            {/* Step 3: Preview My Page */}
-            <div className="text-center group">
-              <div className="relative mb-8">
-                <div className="w-24 h-24 bg-gradient-to-br from-green-100 to-green-200 rounded-2xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform duration-200">
-                  <svg className="w-12 h-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </div>
-                <div className="absolute -top-2 -right-2 w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center text-sm font-bold">
-                  3
-                </div>
-              </div>
-              <h3 className="text-2xl font-bold mb-4 text-green-600">Preview My Page</h3>
-              <p className="text-gray-600 text-lg leading-relaxed mb-6">
-                See your website come to life instantly. Make adjustments, add sections, and customize until it&apos;s perfect for you.
-              </p>
-              <div className="bg-green-50 p-4 rounded-xl border border-green-200">
-                <div className="h-16 bg-gradient-to-r from-green-200 to-green-300 rounded mb-2"></div>
-                <div className="h-4 bg-green-200 rounded mb-1"></div>
-                <div className="h-4 bg-green-200 rounded w-3/4"></div>
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Demo CTA */}
-          <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-8 rounded-2xl border border-gray-200 text-center">
-            <h3 className="text-3xl font-bold mb-4 text-gray-900">
-              Ready to See It in Action?
-            </h3>
-            <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-              Try our AI-powered website builder without any commitment. See how easy it is to create your perfect &quot;About Me&quot; page.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link href="/auth" className="bg-gradient-to-r from-sky-500 to-sky-600 text-white px-8 py-4 rounded-xl text-xl font-semibold hover:from-sky-600 hover:to-sky-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
-                Start Building Free
-              </Link>
-              <a href="https://amritkumar.in" className="border-2 border-sky-500 text-sky-600 px-8 py-4 rounded-xl text-xl font-semibold hover:bg-sky-500 hover:text-white transition-all duration-200">
-                Preview My Page
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={handleGetStarted}
+                className="jc-btn-primary px-10 py-4 text-base sm:text-lg w-full sm:w-auto"
+              >
+                <Sparkles className="w-5 h-5 relative z-10" />
+                <span className="relative z-10">
+                  {isAuthenticated ? 'Go to Dashboard' : 'Start Building Free'}
+                </span>
+              </button>
+              <a
+                href="https://demo.aboutwebsite.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="jc-btn-soft px-8 py-4 text-base sm:text-lg w-full sm:w-auto"
+              >
+                <Eye className="w-5 h-5" />
+                <span>View Live Demo</span>
               </a>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Dashboard Control Section */}
-      <section id="dashboard-control" className="px-6 py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-             <h2 className="text-5xl font-bold mb-6 tracking-tight" style={{fontFamily: "'Playfair Display', 'Georgia', serif"}}>
-               🛠️ Dashboard Control
-             </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-              Your website doesn&apos;t end when it goes live - that&apos;s when the real value begins
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-2 gap-16 items-center mb-16">
-            {/* Left Side - Features */}
-            <div>
-              <h3 className="text-3xl font-bold mb-8 text-gray-900">
-                Central Hub for Complete Control
-              </h3>
-              
-              <div className="space-y-8">
-                {/* Live Editor / CMS */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-lg">
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-xl flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-bold mb-3 text-blue-600">Live Editor / CMS</h4>
-                      <p className="text-gray-600 mb-3">
-                        User logs into <span className="font-semibold text-blue-600">.aboutwebsite.in</span>
-                      </p>
-                      <ul className="text-gray-600 space-y-2">
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
-                          See all sections (Hero, About, Services, Contact, etc.) in drag-and-drop list
-                        </li>
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
-                          Reorder, edit text, replace images anytime
-                        </li>
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
-                          Complete control over your content
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Preview Before Publish */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-lg">
-                  <div className="flex items-start space-x-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-green-100 to-green-200 rounded-xl flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="text-xl font-bold mb-3 text-green-600">Preview Before Publish</h4>
-                      <ul className="text-gray-600 space-y-2">
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                          See live preview of all your changes
-                        </li>
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                          Hit Publish → changes instantly pushed to subdomain/custom domain
-                        </li>
-                        <li className="flex items-center">
-                          <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                          No technical knowledge required
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Side - Visual Dashboard Mockup */}
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-xl">
-              <div className="text-center mb-6">
-                <h4 className="text-xl font-bold text-gray-900">Your Dashboard</h4>
-                <p className="text-gray-600">aboutwebsite.in/dashboard</p>
-              </div>
-              
-              {/* Dashboard Mockup */}
-              <div className="bg-gray-50 p-6 rounded-xl">
-                <div className="space-y-4">
-                  {/* Header */}
-                  <div className="flex items-center justify-between p-3 bg-white rounded-lg border">
-                    <span className="font-semibold text-gray-700">My Website Sections</span>
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                  </div>
-                  
-                  {/* Sections List */}
-                  <div className="space-y-2">
-                    <div className="flex items-center p-3 bg-white rounded-lg border border-blue-200">
-                      <div className="w-6 h-6 bg-blue-100 rounded flex items-center justify-center mr-3">
-                        <span className="text-xs text-blue-600">1</span>
-                      </div>
-                      <span className="text-sm font-medium">Hero Section</span>
-                      <div className="ml-auto flex space-x-2">
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">✏️</button>
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">👁️</button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center p-3 bg-white rounded-lg border">
-                      <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center mr-3">
-                        <span className="text-xs text-gray-600">2</span>
-                      </div>
-                      <span className="text-sm font-medium">About Me</span>
-                      <div className="ml-auto flex space-x-2">
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">✏️</button>
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">👁️</button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center p-3 bg-white rounded-lg border">
-                      <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center mr-3">
-                        <span className="text-xs text-gray-600">3</span>
-                      </div>
-                      <span className="text-sm font-medium">Services</span>
-                      <div className="ml-auto flex space-x-2">
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">✏️</button>
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">👁️</button>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center p-3 bg-white rounded-lg border">
-                      <div className="w-6 h-6 bg-gray-100 rounded flex items-center justify-center mr-3">
-                        <span className="text-xs text-gray-600">4</span>
-                      </div>
-                      <span className="text-sm font-medium">Contact</span>
-                      <div className="ml-auto flex space-x-2">
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">✏️</button>
-                        <button className="w-6 h-6 bg-gray-100 rounded text-xs">👁️</button>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Publish Button */}
-                  <div className="pt-4">
-                    <button className="w-full bg-green-500 text-white py-3 rounded-lg font-semibold hover:bg-green-600 transition-colors">
-                      🚀 Publish Changes
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Bottom Value Proposition */}
-          <div className="bg-gradient-to-r from-sky-500 to-sky-600 p-8 rounded-2xl text-white text-center">
-            <h3 className="text-3xl font-bold mb-4">
-              ✅ So in Simple Terms:
-            </h3>
-            <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-              <div className="bg-white/10 p-6 rounded-xl">
-                <h4 className="text-xl font-bold mb-3">Your job ends when the site is live?</h4>
-                <p className="text-2xl font-bold text-yellow-300">No.</p>
-              </div>
-              <div className="bg-white/10 p-6 rounded-xl">
-                <h4 className="text-xl font-bold mb-3">Your real value =</h4>
-                <p className="text-lg">Letting our users update, regenerate, and control content anytime from their dashboard.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Achievement Badge Section */}
-  
-
-      {/* Interactive Demo Section */}
-      {/* <section className="px-6 py-24 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-5xl font-bold mb-6 tracking-tight">
-              See It In Action
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Watch how easy it is to build your website
-            </p>
-          </div>
-
-          <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-lg">
-            <div className="grid lg:grid-cols-2 gap-8 items-center">
-              <div>
-                <h3 className="text-2xl font-bold mb-4">Live Website Builder</h3>
-                <p className="text-gray-600 mb-6">
-                  Experience our intuitive drag-and-drop interface. Build your website in real-time with instant preview.
-                </p>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                    <span className="text-gray-600">Real-time preview</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                    <span className="text-gray-600">Mobile responsive</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
-                    <span className="text-gray-600">SEO optimized</span>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-gray-100 p-6 rounded-xl border border-gray-300">
-                <div className="text-center text-gray-500 mb-4">Website Preview</div>
-                <div className="bg-white rounded-lg p-4 text-black">
-                  <div className="w-full h-32 bg-gradient-to-r from-purple-100 to-blue-100 rounded mb-4"></div>
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded mb-2 w-3/4"></div>
-                  <div className="h-8 bg-purple-500 rounded w-1/3"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section> */}
-
-      {/* Handwritten Text Section */}
-
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white px-6 py-16 border-t border-gray-800">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12">
-            <div>
-              <div className="flex items-center space-x-3 mb-6">
-              <Image 
-              src="/logo.PNG" 
-              alt="AboutWebsite Logo" 
-              width={32}
-              height={32}
-              className="w-32 h-14 object-contain"
-              unoptimized={true}
-            />
-              </div>
-              <p className="text-gray-400 text-lg leading-relaxed">
-                Helping professionals tell their story with simple, beautiful one-page websites.
-              </p>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-8">
-              <div>
-                <h4 className="font-bold text-xl mb-6">Product</h4>
-                <ul className="space-y-3 text-gray-400 text-lg">
-                  <li><a href="/auth" className="hover:text-white transition-colors">Get Started</a></li>
-                  <li><a href="#features" className="hover:text-white transition-colors">Features</a></li>
-                  <li><a href="#templates" className="hover:text-white transition-colors">Templates</a></li>
-                  <li><a href="#pricing" className="hover:text-white transition-colors">Pricing</a></li>
-                </ul>
-              </div>
-              
-              <div>
-                <h4 className="font-bold text-xl mb-6">Legal & Support</h4>
-                <ul className="space-y-3 text-gray-400 text-lg">
-                  <li><a href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a></li>
-                  <li><a href="/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a></li>
-                  <li><a href="/refund-policy" className="hover:text-white transition-colors">Refund Policy</a></li>
-                  <li><a href="/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</a></li>
-                  <li><a href="/cancellation-policy" className="hover:text-white transition-colors">Cancellation Policy</a></li>
-                  <li><a href="/contact" className="hover:text-white transition-colors">Contact Us</a></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          
-          <div className="border-t border-gray-800 mt-12 pt-8 text-center text-gray-400">
-            <p className="text-lg">&copy; 2025 AboutWebsite. Made with ❤️ in India for professionals.</p>
+      {/* Compact Clean Footer */}
+      <footer className="relative z-10 px-4 sm:px-6 pb-12 pt-4">
+        <div
+          className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm font-semibold"
+          style={{ color: theme.muted }}
+        >
+          <p>&copy; 2026 AboutWebsite · Made with ❤️ in India</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link href="/privacy-policy" className="hover:opacity-70 transition-opacity">Privacy</Link>
+            <Link href="/terms-of-service" className="hover:opacity-70 transition-opacity">Terms</Link>
+            <Link href="/refund-policy" className="hover:opacity-70 transition-opacity">Refund</Link>
+            <Link href="/shipping-policy" className="hover:opacity-70 transition-opacity">Shipping</Link>
+            <Link href="/cancellation-policy" className="hover:opacity-70 transition-opacity">Cancellation</Link>
+            <Link href="/contact" className="hover:opacity-70 transition-opacity">Contact</Link>
           </div>
         </div>
       </footer>

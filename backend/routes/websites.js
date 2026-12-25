@@ -81,6 +81,11 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
     .map((ip) => ip.trim())
     .filter(Boolean);
 
+  const isVercelIp = (ip) =>
+    expectedIps.includes(ip) ||
+    ip.startsWith('216.198.79.') ||
+    ip.startsWith('64.29.17.');
+
   const resolver = new dns.promises.Resolver({ timeout: 2500, tries: 1 });
   resolver.setServers(['1.1.1.1', '8.8.8.8']);
 
@@ -92,6 +97,7 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
 
   let aRecords = [];
   let cnameRecords = [];
+  let nsRecords = [];
   try {
     aRecords = await withTimeout(resolver.resolve4(domain));
   } catch {
@@ -102,16 +108,24 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
   } catch {
     cnameRecords = [];
   }
+  try {
+    nsRecords = await withTimeout(resolver.resolveNs(domain));
+  } catch {
+    nsRecords = [];
+  }
 
-  const aCorrect = aRecords.some((ip) => expectedIps.includes(ip));
+  const aCorrect = aRecords.some(isVercelIp);
   const cnameCorrect = cnameRecords.some((c) => c.toLowerCase().includes('vercel-dns.com'));
-  const configured = aCorrect;
+  const nsIsVercel = nsRecords.some((n) => n.toLowerCase().includes('vercel-dns.com'));
+  const configured = aCorrect || (nsIsVercel && aRecords.length > 0);
 
   let message;
   if (configured) {
     message = 'DNS configured correctly (pointing to Vercel)';
   } else if (aRecords.length === 0) {
-    message = `No A record found for ${domain}. Add an A record pointing to ${expectedIps[0]}`;
+    message = nsIsVercel
+      ? `Nameservers point to Vercel, but add ${domain} in Vercel Project → Settings → Domains`
+      : `No A record found for ${domain}. Add an A record pointing to ${expectedIps[0]}`;
   } else {
     message = `A record points to ${aRecords.join(', ')} instead of ${expectedIps[0]}`;
   }
@@ -132,6 +146,7 @@ router.get('/dns/:domain', authMiddleware, async (req, res) => {
           correct: cnameCorrect,
           value: cnameRecords.join(', ') || null,
         },
+        nameservers: nsRecords,
       },
     },
   });

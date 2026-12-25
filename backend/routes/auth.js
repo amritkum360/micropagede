@@ -21,22 +21,41 @@ router.post('/register', async (req, res) => {
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
+    const normalizedPhone = phone ? String(phone).trim() : '';
+
+    const existingEmail = await User.findOne({ email: normalizedEmail });
+    if (existingEmail) {
       return res.status(409).json({ message: 'An account with this email already exists' });
+    }
+
+    if (normalizedPhone) {
+      const existingPhone = await User.findOne({ phone: normalizedPhone });
+      if (existingPhone) {
+        return res.status(409).json({ message: 'This mobile number is already registered' });
+      }
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
       fullName: String(fullName).trim(),
       email: normalizedEmail,
-      phone: phone ? String(phone).trim() : '',
+      phone: normalizedPhone,
       password: hashedPassword,
     });
 
     const token = signToken(user._id);
     return res.status(201).json({ token, user: user.toSafeObject() });
   } catch (err) {
+    if (err && err.code === 11000) {
+      const dupField = Object.keys(err.keyPattern || err.keyValue || {})[0];
+      if (dupField === 'phone') {
+        return res.status(409).json({ message: 'This mobile number is already registered' });
+      }
+      if (dupField === 'email') {
+        return res.status(409).json({ message: 'An account with this email already exists' });
+      }
+      return res.status(409).json({ message: 'An account with these details already exists' });
+    }
     console.error('Register error:', err);
     return res.status(500).json({ message: 'Registration failed' });
   }
@@ -88,11 +107,32 @@ router.put('/profile', authMiddleware, async (req, res) => {
       }
     }
     if (fullName !== undefined) req.user.fullName = String(fullName).trim();
-    if (phone !== undefined) req.user.phone = String(phone).trim();
+    if (phone !== undefined) {
+      const normalizedPhone = String(phone).trim();
+      if (normalizedPhone && normalizedPhone !== req.user.phone) {
+        const phoneConflict = await User.findOne({
+          phone: normalizedPhone,
+          _id: { $ne: req.user._id },
+        });
+        if (phoneConflict) {
+          return res.status(409).json({ message: 'This mobile number is already registered' });
+        }
+      }
+      req.user.phone = normalizedPhone;
+    }
 
     await req.user.save();
     return res.json({ message: 'Profile updated', user: req.user.toSafeObject() });
   } catch (err) {
+    if (err && err.code === 11000) {
+      const dupField = Object.keys(err.keyPattern || err.keyValue || {})[0];
+      if (dupField === 'phone') {
+        return res.status(409).json({ message: 'This mobile number is already registered' });
+      }
+      if (dupField === 'email') {
+        return res.status(409).json({ message: 'Email is already in use' });
+      }
+    }
     console.error('Update profile error:', err);
     return res.status(500).json({ message: 'Failed to update profile' });
   }

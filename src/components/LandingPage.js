@@ -473,7 +473,7 @@ export default function LandingPage() {
           <nav className="jc-nav-pill rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center flex-shrink-0">
               <Image
-                src="/logo.PNG"
+                src="/logo.png"
                 alt="AboutWebsite Logo"
                 width={120}
                 height={42}

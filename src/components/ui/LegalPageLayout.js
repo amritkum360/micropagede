@@ -22,7 +22,7 @@ export default function LegalPageLayout({ title, lastUpdated, effectiveNote, chi
 
             <Link href="/" className="flex items-center flex-shrink-0">
               <Image
-                src="/logo.PNG"
+                src="/logo.png"
                 alt="AboutWebsite Logo"
                 width={120}
                 height={42}
